@@ -24,9 +24,9 @@ jobs:
         # Добавляем volume для сохранения данных
         volumes:
           - postgres_data:/var/lib/postgresql/data
-          - /create_table_prices.sql:/docker-entrypoint-initdb.d/create_table_prices.sql:ro
+          - ./create_table_prices.sql:/docker-entrypoint-initdb.d/create_table_prices.sql:ro
           # volume для обмена файлами с host src=<host-path>,dst=<container-path>
-          - /wwwroot:/var/tmp
+          - ./wwwroot:/var/tmp
         options: >-
           --health-cmd pg_isready
           --health-interval 10s
