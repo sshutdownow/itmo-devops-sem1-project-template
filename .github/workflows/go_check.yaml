@@ -18,7 +18,7 @@ jobs:
           POSTGRES_DB: project-sem-1
           POSTGRES_USER: validator
           POSTGRES_PASSWORD: val1dat0r
-          LANG: ru_RU.utf8
+          # LANG: ru_RU.utf8
         ports:
           - 5432:5432
         # Добавляем volume для сохранения данных
