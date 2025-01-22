@@ -12,3 +12,26 @@ CREATE TABLE IF NOT EXISTS prices (
 -- Permissions
 -- ALTER TABLE prices OWNER TO validator;
 -- GRANT ALL ON TABLE prices TO validator;
+
+CREATE OR replace VIEW  v_total as
+select count(id) as total_items, count(distinct category) as total_categories, sum(price) as total_price from prices;
+
+-- total_items — общее количество добавленных элементов.
+-- total_categories — общее количество категорий.
+-- total_price — суммарная стоимость всех объектов в базе данных.
+/*
+insert into prices(id,name,category,price,create_date) values
+(1,'iPhone 13','Electronics', 799.99,'2024-01-01'),
+(21,'iPhone 13','Electronics',799.99,'2024-01-01'),
+(1000,'iPhone 13','Electronics',799.99,'2024-01-01'),
+(100,'iPhone 13','Electronics',799.99,'2024-01-01'),
+(10,'iPhone 13','Electronics',799.99,'2024-01-01'),
+(2,'Nike Air Max','Shoes',129.99,'2024-01-02'),
+(3,'Coffee Maker','Appliances',59.99,'2024-01-03'),
+(4,'Python Book','Books',45.50,'2024-01-15'),
+(5,'Gaming Mouse','Electronics',89.99,'2024-01-20'),
+(6,'Smart Watch','Electronics',299.99,'2024-01-25'),
+(7,'Desk Lamp','Home',34.99,'2024-01-30'),
+(8,'Bluetooth Speaker','Electronics',79.99,'2024-01-31')
+ON conflict do nothing;
+*/
