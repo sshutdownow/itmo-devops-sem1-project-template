@@ -14,6 +14,8 @@ jobs:
     services:
       postgres:
         image: postgres:15
+        RUN localedef -i ru_RU -c -f UTF-8 -A /usr/share/locale/locale.alias ru_RU.UTF-8
+        ENV LANG ru_RU.utf8
         env:
           POSTGRES_DB: project-sem-1
           POSTGRES_USER: validator
@@ -23,6 +25,11 @@ jobs:
         # Добавляем volume для сохранения данных
         volumes:
           - postgres_data:/var/lib/postgresql/data
+          - /create_table_prices.sql:/docker-entrypoint-initdb.d/create_table_prices.sql:ro
+        # volume для обмена файлами с host src=<host-path>,dst=<container-path>
+          - type: bind
+            source: /wwwroot
+            target: /wwwroot
         options: >-
           --health-cmd pg_isready
           --health-interval 10s
