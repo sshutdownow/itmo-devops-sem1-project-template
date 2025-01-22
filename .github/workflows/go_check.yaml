@@ -14,12 +14,11 @@ jobs:
     services:
       postgres:
         image: postgres:15
-        RUN localedef -i ru_RU -c -f UTF-8 -A /usr/share/locale/locale.alias ru_RU.UTF-8
-        ENV LANG ru_RU.utf8
         env:
           POSTGRES_DB: project-sem-1
           POSTGRES_USER: validator
           POSTGRES_PASSWORD: val1dat0r
+          LANG: ru_RU.utf8
         ports:
           - 5432:5432
         # Добавляем volume для сохранения данных
