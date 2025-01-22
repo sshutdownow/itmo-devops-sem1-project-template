@@ -18,13 +18,14 @@ jobs:
           POSTGRES_DB: project-sem-1
           POSTGRES_USER: validator
           POSTGRES_PASSWORD: val1dat0r
-          # LANG: ru_RU.utf8
+          POSTGRES_INITDB_ARGS: "--locale-provider=icu --icu-locale=ru-RU"
+          LANG: ru_RU.utf8
         ports:
           - 5432:5432
         # Добавляем volume для сохранения данных
         volumes:
           - postgres_data:/var/lib/postgresql/data
-          - ./create_table_prices.sql:/docker-entrypoint-initdb.d/create_table_prices.sql:ro
+          # - ./create_table_prices.sql:/docker-entrypoint-initdb.d/create_table_prices.sql:ro
           # volume для обмена файлами с host src=<host-path>,dst=<container-path>
           - ./wwwroot:/var/tmp
         options: >-
