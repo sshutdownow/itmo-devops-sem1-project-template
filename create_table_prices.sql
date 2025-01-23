@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS export_files (
 	create_date date NOT NULL
 );
 
-/*
+
 insert into prices(id,name,category,price,create_date) values
 (1,'iPhone 13','Electronics', 799.99,'2024-01-01'),
 (21,'iPhone 13','Electronics',799.99,'2024-01-01'),
@@ -49,7 +49,7 @@ insert into prices(id,name,category,price,create_date) values
 (7,'Desk Lamp','Home',34.99,'2024-01-30'),
 (8,'Bluetooth Speaker','Electronics',79.99,'2024-01-31')
 ON conflict do nothing;
-*/
+
 
 /*
 CREATE EXTENSION file_fdw;
