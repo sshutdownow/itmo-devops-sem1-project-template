@@ -114,7 +114,7 @@ func HandleGET(w http.ResponseWriter, r *http.Request) {
 	// Запись данных в архив
 	err = os.WriteFile("/wwwroot/response.zip", buff.Bytes(), 0644)
 	if err != nil {
-		log.Println(err)
+		log.Println("os.WriteFile failed", err)
 	}
 
 	w.Header().Set("Content-Type", "application/zip")
