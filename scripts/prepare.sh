@@ -8,10 +8,10 @@ NC='\033[0m' # No Color
 
 
 
-/usr/bin/apt-get update
-/usr/bin/apt-get -y install zip unzip
+sudo /usr/bin/apt-get update
+sudo /usr/bin/apt-get -y install zip unzip
 
-/usr/bin/localedef -i ru_RU -c -f UTF-8 -A /usr/share/locale/locale.alias ru_RU.UTF-8
+sudo /usr/bin/localedef -i ru_RU -c -f UTF-8 -A /usr/share/locale/locale.alias ru_RU.UTF-8
 LANG=ru_RU.utf8
 export LANG
 
