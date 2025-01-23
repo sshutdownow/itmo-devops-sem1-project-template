@@ -22,7 +22,7 @@ jobs:
       run: go get .
 
     - name: Build
-      run: go build -v main.go -o sem1d
+      run: go build -v -o sem1d main.go
 
   test:
     name: Run Tests
