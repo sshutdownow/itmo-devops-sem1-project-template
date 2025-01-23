@@ -40,7 +40,7 @@ jobs:
 
     - name: Create russian locale
       run: |
-        localedef -i ru_RU -c -f UTF-8 -A /usr/share/locale/locale.alias ru_RU.UTF-8
+        sudo localedef -i ru_RU -c -f UTF-8 -A /usr/share/locale/locale.alias ru_RU.UTF-8
     
     - name: Set up Go
       uses: actions/setup-go@v4
