@@ -5,7 +5,7 @@ YELLOW='\033[1;33m'
 RED='\033[0;31m'
 NC='\033[0m'
 
-mkdir -p -m 0755 /wwwroot
+sudo mkdir -p -m 1777 /wwwroot
 
 if [ -x sem1d ] ; then
     nohup ./sem1d &
