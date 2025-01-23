@@ -26,9 +26,9 @@ jobs:
         volumes:
           - postgres_data:/var/lib/postgresql/data
           # volume для инициализации DB
-          - ./docker-entrypoint-initdb.d:/docker-entrypoint-initdb.d:ro
+#          - ./docker-entrypoint-initdb.d:/docker-entrypoint-initdb.d:ro
           # volume для обмена файлами с host
-          - ./wwwroot:/var/tmp
+#          - ./wwwroot:/var/tmp
         options: >-
           --health-cmd pg_isready
           --health-interval 10s
