@@ -82,7 +82,7 @@ func HandleGET(w http.ResponseWriter, r *http.Request) {
 	zipW := zip.NewWriter(&buff)
 	f, err := zipW.Create("data.csv")
 	if err != nil {
-		panic(err)
+		log.Println(err)
 	}
 
 	// write csv header
@@ -101,7 +101,7 @@ func HandleGET(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			log.Println("rows.Scan failed:", err)
 		}
-		_, err = f.Write([]byte(fmt.Sprintf("%d,%s,%s,%f,%s\n", id, name, category, price, create_date)))
+		_, err = f.Write([]byte(fmt.Sprintf("%d,%s,%s,%.2f,%s\n", id, name, category, price, create_date)))
 		if err != nil {
 			log.Println("write csv data:", err)
 		}

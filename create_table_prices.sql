@@ -24,14 +24,14 @@ select count(id) as total_items, count(distinct category) as total_categories, s
 
 CREATE TABLE IF NOT EXISTS import_files (
 	bigserial NOT NULL,
-	filname varchar(255) NOT NULL,
-	create_date date NOT NULL
+	filename varchar(255) NOT NULL DEFAULT 'data.csv',
+	create_ts TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS export_files (
 	bigserial NOT NULL,
-	filname varchar(255) NOT NULL,
-	create_date date NOT NULL
+	filename varchar(255) NOT NULL,
+	create_ts TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 
