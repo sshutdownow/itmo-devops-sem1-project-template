@@ -43,4 +43,6 @@ fi
 
 psql -h $DB_HOST -U $PGUSER -d $DB_NAME -a -c '\dew'
 
-ls -R /
+ls -R /var/tmp
+
+ls -R /etc
