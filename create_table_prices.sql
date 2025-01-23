@@ -45,8 +45,7 @@ CREATE FOREIGN TABLE IF NOT EXISTS csvexp (
 	"name" varchar(255) NOT NULL,
 	category varchar(255) NOT NULL,
 	price numeric(8, 2) NOT NULL,
-	create_date date NOT NULL,
-
+	create_date date NOT NULL
 )
 SERVER csvfdw
 OPTIONS (filename '/var/tmp/dataexp.csv', format 'csv', header 'true', delimiter ',');
@@ -56,8 +55,7 @@ CREATE FOREIGN TABLE IF NOT EXISTS csvimp (
 	"name" varchar(255) NOT NULL,
 	category varchar(255) NOT NULL,
 	price numeric(8, 2) NOT NULL,
-	create_date date NOT NULL,
-
+	create_date date NOT NULL
 )
 SERVER csvfdw
 OPTIONS (filename '/var/tmp/data.csv', format 'csv', header 'true', delimiter ',');
