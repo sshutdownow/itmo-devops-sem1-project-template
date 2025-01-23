@@ -71,6 +71,7 @@ jobs:
         POSTGRES_USER: validator
         POSTGRES_PASSWORD: val1dat0r
         LANG: ru_RU.utf8
+        DATABASE_URL: 'postgres://validator:val1dat0r@localhost:5432/project-sem-1'
 
     - name: Test Level 1
       id: test-level-1

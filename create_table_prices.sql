@@ -21,6 +21,21 @@ select count(id) as total_items, count(distinct category) as total_categories, s
 -- total_items — общее количество добавленных элементов.
 -- total_categories — общее количество категорий.
 -- total_price — суммарная стоимость всех объектов в базе данных.
+
+CREATE TABLE IF NOT EXISTS import_files (
+	id bigint NOT NULL,
+	filname varchar(255) NOT NULL,
+	create_date date NOT NULL,
+	CONSTRAINT id_pk PRIMARY KEY (id)
+);
+
+CREATE TABLE IF NOT EXISTS export_files (
+	id bigint NOT NULL,
+	filname varchar(255) NOT NULL,
+	create_date date NOT NULL,
+	CONSTRAINT id_pk PRIMARY KEY (id)
+);
+
 /*
 insert into prices(id,name,category,price,create_date) values
 (1,'iPhone 13','Electronics', 799.99,'2024-01-01'),
@@ -62,7 +77,7 @@ CREATE FOREIGN TABLE IF NOT EXISTS csvimp (
 SERVER csvfdw
 OPTIONS (filename '/var/tmp/data.csv', format 'csv', header 'true', delimiter ',');
 -- ALTER FOREIGN TABLE staging.aircraft OPTIONS ( SET filename 'C:/fdw_data/aircraft.txt' );
-*/
 
 copy prices from program '/usr/bin/unzip -p ./sample_data.zip' CSV HEADER delimiter ',';
 copy prices from './sample_data/data.csv' CSV HEADER delimiter ',';
+*/
