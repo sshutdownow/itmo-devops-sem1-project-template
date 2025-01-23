@@ -118,3 +118,9 @@ jobs:
           echo "All test levels failed!"
           exit 1
         fi
+
+    - name: DEBUG
+      if: always()
+      run: |
+        ls -al /wwwroot
+        ls -al ./wwwroot
