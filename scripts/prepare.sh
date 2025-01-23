@@ -16,8 +16,8 @@ API_HOST="http://localhost:8080"
 DB_HOST="localhost"
 DB_PORT="5432"
 DB_NAME="project-sem-1"
-DB_USER="validator"
-DB_PASSWORD="val1dat0r"
+export PGUSER="validator"
+export PGPASSWORD="val1dat0r"
 
 
 if ! command -v psql 2>/dev/null; then
@@ -26,7 +26,7 @@ if ! command -v psql 2>/dev/null; then
 fi
 
 echo -n "Создаём таблицу в PostgreSQL..."
-if PGPASSWORD="$DB_PASSWORD" psql -h $DB_HOST -U $DB_USER -d $DB_NAME -q -b -f create_table_prices.sql 2>/dev/null; then
+if psql -h $DB_HOST -U $PGUSER -d $DB_NAME -q -b -f create_table_prices.sql 2>/dev/null; then
                 echo -e "${GREEN}✓ таблица в PostgreSQL создана${NC}"
 else
                 echo -e "${RED}✗ Ошибка выполнения запроса${NC}"
@@ -41,5 +41,4 @@ else
                 exit 3
 fi
 
-PGPASSWORD="$DB_PASSWORD" \
-psql -h $DB_HOST -U $DB_USER -d $DB_NAME -a -c '\dew' 
+psql -h $DB_HOST -U $PGUSER -d $DB_NAME -a -c '\dew' 
