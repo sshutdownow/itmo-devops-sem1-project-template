@@ -3,6 +3,8 @@ package main
 // super simple server based on exec (zip, psql)
 
 import (
+	"archive/zip"
+	"bytes"
 	"context"
 	"flag"
 	"fmt"
@@ -78,6 +80,14 @@ func HandleGET(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		log.Println("Error sending notification:", err)
 	}
+	// Сжатие данных
+	var buff bytes.Buffer
+	zipW := zip.NewWriter(&buff)
+	f, err := zipW.Create("data.csv")
+	if err != nil {
+		panic(err)
+	}
+
 	for rows.Next() {
 		// id,name,category,price,create_date
 		var id uint64
@@ -88,6 +98,20 @@ func HandleGET(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			log.Println("rows.Scan failed:", err)
 		}
+		_, err = f.Write([]byte(fmt.Sprintf("%d,%s,%s,%f,%s", id, name, category, price, create_date)))
+		if err != nil {
+			log.Println(err)
+		}
+	}
+
+	err = zipW.Close()
+	if err != nil {
+		log.Println(err)
+	}
+	// Запись данных в архив
+	err = os.WriteFile("/wwwroot/response.zip", buff.Bytes(), 0644)
+	if err != nil {
+		log.Println(err)
 	}
 
 	http.ServeFile(w, r, "/wwwroot/response.zip")

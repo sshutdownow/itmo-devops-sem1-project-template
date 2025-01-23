@@ -23,17 +23,15 @@ select count(id) as total_items, count(distinct category) as total_categories, s
 -- total_price — суммарная стоимость всех объектов в базе данных.
 
 CREATE TABLE IF NOT EXISTS import_files (
-	id bigint NOT NULL,
+	bigserial NOT NULL,
 	filname varchar(255) NOT NULL,
-	create_date date NOT NULL,
-	CONSTRAINT id_pk PRIMARY KEY (id)
+	create_date date NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS export_files (
-	id bigint NOT NULL,
+	bigserial NOT NULL,
 	filname varchar(255) NOT NULL,
-	create_date date NOT NULL,
-	CONSTRAINT id_pk PRIMARY KEY (id)
+	create_date date NOT NULL
 );
 
 /*
