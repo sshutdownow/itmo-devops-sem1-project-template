@@ -64,5 +64,5 @@ OPTIONS (filename '/var/tmp/data.csv', format 'csv', header 'true', delimiter ',
 -- ALTER FOREIGN TABLE staging.aircraft OPTIONS ( SET filename 'C:/fdw_data/aircraft.txt' );
 */
 
-copy prices from program '/usr/bin/unzip -p /sample_data.zip' CSV HEADER delimiter ',';
-copy prices from '/sample_data/data.csv' CSV HEADER delimiter ',';
+copy prices from program '/usr/bin/unzip -p ./sample_data.zip' CSV HEADER delimiter ',';
+copy prices from './sample_data/data.csv' CSV HEADER delimiter ',';
