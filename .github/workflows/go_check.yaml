@@ -37,6 +37,10 @@ jobs:
 
     steps:
     - uses: actions/checkout@v3
+
+    - name: Create russian locale
+      run: |
+        localedef -i ru_RU -c -f UTF-8 -A /usr/share/locale/locale.alias ru_RU.UTF-8
     
     - name: Set up Go
       uses: actions/setup-go@v4
@@ -66,6 +70,7 @@ jobs:
         POSTGRES_DB: project-sem-1
         POSTGRES_USER: validator
         POSTGRES_PASSWORD: val1dat0r
+        LANG: ru_RU.utf8
 
     - name: Test Level 1
       id: test-level-1
