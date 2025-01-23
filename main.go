@@ -73,9 +73,6 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 func HandleGET(w http.ResponseWriter, r *http.Request) {
 	log.Println("HandleGET")
 
-	w.Header().Set("Content-Type", "application/zip")
-	w.Header().Set("Content-Disposition", "attachment; filename='response.zip'")
-
 	rows, err := dbPG.Query(context.Background(), `select * from prices where id is not null`)
 	if err != nil {
 		log.Println("Error sending notification:", err)
@@ -88,6 +85,12 @@ func HandleGET(w http.ResponseWriter, r *http.Request) {
 		panic(err)
 	}
 
+	// write csv header
+	_, err = f.Write([]byte("id,name,category,price,create_date\n"))
+	if err != nil {
+		log.Println("write csv header:", err)
+	}
+
 	for rows.Next() {
 		// id,name,category,price,create_date
 		var id uint64
@@ -98,15 +101,15 @@ func HandleGET(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			log.Println("rows.Scan failed:", err)
 		}
-		_, err = f.Write([]byte(fmt.Sprintf("%d,%s,%s,%f,%s", id, name, category, price, create_date)))
+		_, err = f.Write([]byte(fmt.Sprintf("%d,%s,%s,%f,%s\n", id, name, category, price, create_date)))
 		if err != nil {
-			log.Println(err)
+			log.Println("write csv data:", err)
 		}
 	}
 
 	err = zipW.Close()
 	if err != nil {
-		log.Println(err)
+		log.Println("zip close failed:", err)
 	}
 	// Запись данных в архив
 	err = os.WriteFile("/wwwroot/response.zip", buff.Bytes(), 0644)
@@ -114,5 +117,7 @@ func HandleGET(w http.ResponseWriter, r *http.Request) {
 		log.Println(err)
 	}
 
+	w.Header().Set("Content-Type", "application/zip")
+	w.Header().Set("Content-Disposition", "attachment; filename='response.zip'")
 	http.ServeFile(w, r, "/wwwroot/response.zip")
 }
