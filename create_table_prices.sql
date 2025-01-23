@@ -38,7 +38,7 @@ insert into prices(id,name,category,price,create_date) values
 ON conflict do nothing;
 */
 
-
+/*
 CREATE EXTENSION file_fdw;
 CREATE SERVER csvfdw FOREIGN DATA WRAPPER file_fdw;
 
@@ -62,7 +62,7 @@ CREATE FOREIGN TABLE IF NOT EXISTS csvimp (
 SERVER csvfdw
 OPTIONS (filename '/var/tmp/data.csv', format 'csv', header 'true', delimiter ',');
 -- ALTER FOREIGN TABLE staging.aircraft OPTIONS ( SET filename 'C:/fdw_data/aircraft.txt' );
+*/
 
 copy prices from program '/usr/bin/unzip -p /sample_data.zip' CSV HEADER delimiter ',';
---copy prices from program '/usr/bin/unzip -p /sample_data.zip' CSV HEADER delimiter ',';
-INSERT INTO csvexp SELECT * FROM prices;
+copy prices from '/sample_data/data.csv' CSV HEADER delimiter ',';
