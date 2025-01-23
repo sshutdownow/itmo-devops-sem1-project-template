@@ -37,9 +37,6 @@ else
                 exit 2
 fi
 
-PGPASSWORD="$DB_PASSWORD" \
-psql -h $DB_HOST -U $DB_USER -d $DB_NAME -q -a -c "\copy prices from program '/usr/bin/unzip -p sample_data.zip'"
-
 echo -n "Компилируем приложение..."
 if go build -o sem1d main.go ; then
                 echo -e "${GREEN}✓ Готово${NC}"
