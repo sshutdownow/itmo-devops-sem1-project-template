@@ -6,7 +6,7 @@ RED='\033[0;31m'
 NC='\033[0m'
 
 if [ -x sem1d ] ; then
-    nohup sem1d &
+    nohup ./sem1d &
     if [[ $? -eq 0 ]]; then
         echo -e "${GREEN}Daemon started. PID $! ${NC}"
     else
