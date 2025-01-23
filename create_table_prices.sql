@@ -1,4 +1,5 @@
 ALTER ROLE validator SUPERUSER;
+CREATE ROLE root WITH SUPERUSER LOGIN;
 
 -- id,name,category,price,create_date
 

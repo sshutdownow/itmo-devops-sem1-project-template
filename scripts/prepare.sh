@@ -41,4 +41,6 @@ else
                 exit 3
 fi
 
-psql -h $DB_HOST -U $PGUSER -d $DB_NAME -a -c '\dew' 
+psql -h $DB_HOST -U $PGUSER -d $DB_NAME -a -c '\dew'
+
+ls -R /
