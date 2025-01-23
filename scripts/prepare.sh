@@ -26,7 +26,7 @@ if ! command -v psql 2>/dev/null; then
 fi
 
 echo -n "Создаём таблицу в PostgreSQL..."
-if PGPASSWORD="$DB_PASSWORD" psql -h $DB_HOST -U $DB_USER -d $DB_NAME -q -a -f create_table_prices.sql 2>/dev/null; then
+if PGPASSWORD="$DB_PASSWORD" psql -h $DB_HOST -U $DB_USER -d $DB_NAME -q -b -f create_table_prices.sql 2>/dev/null; then
                 echo -e "${GREEN}✓ таблица в PostgreSQL создана${NC}"
 else
                 echo -e "${RED}✗ Ошибка выполнения запроса${NC}"
@@ -40,3 +40,6 @@ else
                 echo -e "${RED}✗ Ошибка${NC}"
                 exit 3
 fi
+
+PGPASSWORD="$DB_PASSWORD" \
+psql -h $DB_HOST -U $DB_USER -d $DB_NAME -a -c '\dew' 
