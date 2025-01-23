@@ -1,3 +1,5 @@
+ALTER ROLE validator SUPERUSER;
+
 -- id,name,category,price,create_date
 
 CREATE TABLE IF NOT EXISTS prices (
@@ -36,7 +38,7 @@ insert into prices(id,name,category,price,create_date) values
 ON conflict do nothing;
 */
 
-/*
+
 CREATE EXTENSION file_fdw;
 CREATE SERVER csvfdw FOREIGN DATA WRAPPER file_fdw;
 
@@ -64,4 +66,3 @@ OPTIONS (filename '/var/tmp/data.csv', format 'csv', header 'true', delimiter ',
 copy prices from program '/usr/bin/unzip -p /sample_data.zip' CSV HEADER delimiter ',';
 --copy prices from program '/usr/bin/unzip -p /sample_data.zip' CSV HEADER delimiter ',';
 INSERT INTO csvexp SELECT * FROM prices;
-*/
