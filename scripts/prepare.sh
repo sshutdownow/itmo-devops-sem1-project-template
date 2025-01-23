@@ -6,6 +6,16 @@ YELLOW='\033[1;33m'
 RED='\033[0;31m'
 NC='\033[0m' # No Color
 
+
+
+/usr/bin/apt-get update
+/usr/bin/apt-get -y install zip unzip
+
+/usr/bin/localedef -i ru_RU -c -f UTF-8 -A /usr/share/locale/locale.alias ru_RU.UTF-8
+LANG=ru_RU.utf8
+export LANG
+
+
 # Конфигурация
 API_HOST="http://localhost:8080"
 DB_HOST="localhost"
