@@ -123,4 +123,3 @@ jobs:
       if: always()
       run: |
         ls -al /wwwroot
-        ls -al ./wwwroot

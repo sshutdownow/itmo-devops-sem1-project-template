@@ -112,12 +112,12 @@ func HandleGET(w http.ResponseWriter, r *http.Request) {
 		log.Println("zip close failed:", err)
 	}
 	// Запись данных в архив
-	err = os.WriteFile("/wwwroot/response.zip", buff.Bytes(), 0644)
-	if err != nil {
+	zipFileName := "/wwwroot/response.zip"
+	if err := os.WriteFile(zipFileName, buff.Bytes(), 0600); err != nil {
 		log.Println("os.WriteFile failed", err)
 	}
 
 	w.Header().Set("Content-Type", "application/zip")
 	w.Header().Set("Content-Disposition", "attachment; filename='response.zip'")
-	http.ServeFile(w, r, "/wwwroot/response.zip")
+	http.ServeFile(w, r, zipFileName)
 }
