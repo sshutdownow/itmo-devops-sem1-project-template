@@ -52,7 +52,7 @@ SERVER csvfdw
 OPTIONS (filename '/var/tmp/dataexp.csv', format 'csv', header 'true', delimiter ',');
 
 CREATE FOREIGN TABLE IF NOT EXISTS csvimp (
-		id bigint NOT NULL,
+	id bigint NOT NULL,
 	"name" varchar(255) NOT NULL,
 	category varchar(255) NOT NULL,
 	price numeric(8, 2) NOT NULL,
@@ -62,3 +62,6 @@ CREATE FOREIGN TABLE IF NOT EXISTS csvimp (
 SERVER csvfdw
 OPTIONS (filename '/var/tmp/dataimp.csv', format 'csv', header 'true', delimiter ',');
 -- ALTER FOREIGN TABLE staging.aircraft OPTIONS ( SET filename 'C:/fdw_data/aircraft.txt' );
+
+
+copy prices from program 'unzip -p /sample_data.zip' CSV HEADER delimiter ',';
