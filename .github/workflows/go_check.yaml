@@ -11,6 +11,10 @@ jobs:
     name: Run Tests
     runs-on: ubuntu-latest
 
+    steps:
+      # /docker-entrypoint-initdb.d
+      - uses: actions/checkout@v3
+    
     services:
       postgres:
         image: postgres:15
@@ -35,9 +39,8 @@ jobs:
           --health-timeout 5s
           --health-retries 5
 
-    steps:
-    - uses: actions/checkout@v3
-
+   steps:
+    # - uses: actions/checkout@v3
     - name: Set up Go
       uses: actions/setup-go@v4
       with:
