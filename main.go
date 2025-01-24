@@ -34,7 +34,7 @@ func init() {
 	if err != nil {
 		log.Fatalf("error opening file: %v", err)
 	}
-	defer fLog.Close()
+	//defer fLog.Close()
 	log.SetOutput(fLog)
 }
 
@@ -101,7 +101,7 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 
 	dataCSV, err := zipReader.Open(zipReader.File[0].Name)
 	if err != nil {
-		log.Println("no file 'data.csv' in zip")
+		log.Printf("no file '%s' in zip\n", zipReader.File[0].Name)
 		http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
 		return
 	}
