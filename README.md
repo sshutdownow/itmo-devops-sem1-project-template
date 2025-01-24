@@ -11,36 +11,36 @@ REST API сервис для загрузки и выгрузки данных �
 ## Установка и запуск
 Как установить и запустить приложение локально?
 
-Установить СУБД PostgreSQL:
+1. Установить СУБД PostgreSQL:
 
-apt update
-apt install postgresql
+`apt update
+apt install postgresql`
 
-Создать БД и пользователя:
-su -l postgres
+2. Создать БД и пользователя:
+`su -l postgres
 psql <<EOF
 CREATE DATABASE "project-sem-1";
 CREATE USER validator WITH PASSWORD 'val1dat0r';"
 GRANT ALL PRIVILEGES ON DATABASE "project-sem-1" TO validator;'
 GRANT CREATE ON SCHEMA public TO validator;"
-EOF
+EOF`
 
-Установить Go lang:
-apt install golang
+3. Установить Go lang:
+`apt install golang`
 
-Склонируйте репозиторий проекта:
+4. Склонируйте репозиторий проекта:
 [git clone git@github.com:/itmo-devops-sem1-project-template.git](https://github.com/sshutdownow/itmo-devops-sem1-project.git)
 
 Далее все действия выполняются в директории проекта: itmo-devops-sem1-project
 
-Создание необходимых таблиц в БД и компиляция приложения:
-sh scripts/prepare.sh
+5. Создание необходимых таблиц в БД и компиляция приложения:
+`sh scripts/prepare.sh`
 
 
-Запуск приложения
-sh scripts/run.sh
+6. Запуск приложения
+`sh scripts/run.sh`
 
-запуститься Go-сервер на 8080 tcp-порту.
+запустится Go-сервер на 8080 tcp-порту.
 
 
 ## Тестирование
@@ -49,7 +49,7 @@ sh scripts/run.sh
 тесты простого уровня: корректность добавления данных через POST /api/v0/prices, корректность выгрузки данных через GET /api/v0/prices
 
 Команда для тестов:
-sh scripts/all_tests.sh 1
+`sh scripts/all_tests.sh 1`
 
 ## Контакт
 В случае вопросов можно обращаться Telegram: @IgorPopov_39
