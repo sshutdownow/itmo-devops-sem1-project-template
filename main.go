@@ -129,7 +129,7 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 				log.Printf("parse CVS line '%s' failed: %v", CSVline, err)
 				continue
 			}*/
-		re := regexp.MustCompile(`^(\d+),(\s+),(\s+),(\s+),(\s+)$`)
+		re := regexp.MustCompile(`^(\d+),(.*),(.*),(.*),(.*)$`)
 		match := re.FindStringSubmatch(CSVline)
 		if re.NumSubexp() != 5 || len(match) != 5+1 {
 			log.Printf("parse CVS line '%s' failed: %v", CSVline, err)
