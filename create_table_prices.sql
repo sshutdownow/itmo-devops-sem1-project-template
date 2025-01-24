@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS prices (
 	id bigint NOT NULL,
 	"name" varchar(255) NOT NULL,
 	category varchar(255) NOT NULL,
-	price numeric(8, 2) NOT NULL, --price money NOT NULL,
+	price numeric(8, 2) NOT NULL,
 	create_date date NOT NULL,
 	CONSTRAINT id_pk PRIMARY KEY (id)
 );
@@ -21,18 +21,6 @@ select count(id) as total_items, count(distinct category) as total_categories, s
 -- total_items — общее количество добавленных элементов.
 -- total_categories — общее количество категорий.
 -- total_price — суммарная стоимость всех объектов в базе данных.
-/*
-CREATE TABLE IF NOT EXISTS import_files (
-	bigserial NOT NULL,
-	filename varchar(255) NOT NULL DEFAULT 'data.csv',
-	create_ts TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE IF NOT EXISTS export_files (
-	bigserial NOT NULL,
-	filename varchar(255) NOT NULL,
-	create_ts TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
 
 
 insert into prices(id,name,category,price,create_date) values
@@ -49,6 +37,20 @@ insert into prices(id,name,category,price,create_date) values
 (7,'Desk Lamp','Home',34.99,'2024-01-30'),
 (8,'Bluetooth Speaker','Electronics',79.99,'2024-01-31')
 ON conflict do nothing;
+
+/*
+CREATE TABLE IF NOT EXISTS import_files (
+	bigserial NOT NULL,
+	filename varchar(255) NOT NULL DEFAULT 'data.csv',
+	create_ts TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS export_files (
+	bigserial NOT NULL,
+	filename varchar(255) NOT NULL,
+	create_ts TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 
 CREATE EXTENSION file_fdw;
 CREATE SERVER csvfdw FOREIGN DATA WRAPPER file_fdw;
