@@ -92,7 +92,7 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 		log.Println("zip.NewReader failed", err)
 	}
 
-	dataCSV, err := zipReader.Open("data.csv")
+	dataCSV, err := zipReader.Open(zipReader.File[0].Name)
 	if err != nil {
 		log.Println("no file 'data.csv' in zip")
 		http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
