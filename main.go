@@ -122,7 +122,7 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 		var price float64
 		var create_date string
 		n, err := fmt.Sscanf(CSVline, "%d,%s,%s,%f,%s", &id, &name, &category, &price, &create_date)
-		if err != nil || n != 5 {
+		if err != io.EOF || n != 5 {
 			log.Printf("parse CVS line '%s' failed: %v", CSVline, err)
 			continue
 		}
