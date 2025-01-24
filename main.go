@@ -11,6 +11,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"path/filepath"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -97,24 +98,26 @@ func HandleGET(w http.ResponseWriter, r *http.Request) {
 		var name, category string
 		var price float64
 		var create_date string
-		err := rows.Scan(&id, &name, &category, &price, &create_date)
-		if err != nil {
+
+		if err := rows.Scan(&id, &name, &category, &price, &create_date); err != nil {
 			log.Println("rows.Scan failed:", err)
 		}
-		_, err = f.Write([]byte(fmt.Sprintf("%d,%s,%s,%.2f,%s\n", id, name, category, price, create_date)))
-		if err != nil {
+
+		if _, err := f.Write([]byte(fmt.Sprintf("%d,%s,%s,%.2f,%s\n", id, name, category, price, create_date))); err != nil {
 			log.Println("write csv data:", err)
 		}
 	}
 
-	err = zipW.Close()
-	if err != nil {
+	if err := zipW.Close(); err != nil {
 		log.Println("zip close failed:", err)
 	}
 	// Запись данных в архив
-	zipFileName := "/wwwroot/response.zip"
+	zipFileName := "/var/tmp/response.zip"
+	if err := os.MkdirAll(filepath.Dir(zipFileName), 0700); err != nil {
+		log.Println("os.MkdirAll failed:", err)
+	}
 	if err := os.WriteFile(zipFileName, buff.Bytes(), 0600); err != nil {
-		log.Println("os.WriteFile failed", err)
+		log.Println("os.WriteFile failed:", err)
 	}
 
 	w.Header().Set("Content-Type", "application/zip")
