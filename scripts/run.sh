@@ -8,7 +8,7 @@ NC='\033[0m'
 sudo mkdir -p -m 1777 /wwwroot
 
 if [ -x sem1d ] ; then
-    nohup ./sem1d &
+    nohup ./sem1d >& /dev/null &
     if [[ $? -eq 0 ]]; then
         echo -e "${GREEN}Daemon started. PID $! ${NC}"
     else
