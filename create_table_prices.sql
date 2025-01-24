@@ -21,7 +21,7 @@ select count(id) as total_items, count(distinct category) as total_categories, s
 -- total_items — общее количество добавленных элементов.
 -- total_categories — общее количество категорий.
 -- total_price — суммарная стоимость всех объектов в базе данных.
-
+/*
 CREATE TABLE IF NOT EXISTS import_files (
 	bigserial NOT NULL,
 	filename varchar(255) NOT NULL DEFAULT 'data.csv',
@@ -50,8 +50,6 @@ insert into prices(id,name,category,price,create_date) values
 (8,'Bluetooth Speaker','Electronics',79.99,'2024-01-31')
 ON conflict do nothing;
 
-
-/*
 CREATE EXTENSION file_fdw;
 CREATE SERVER csvfdw FOREIGN DATA WRAPPER file_fdw;
 
