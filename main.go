@@ -130,16 +130,16 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 				continue
 			}*/
 		re := regexp.MustCompile(`^(\d+),(\s+),(\s+),(\d+(?:\.\d{0,2})?),(\s+)$`)
-		match := re.FindStringSubmatch(string(body))
+		match := re.FindStringSubmatch(CSVline)
 		if re.NumSubexp() != 5 || len(match) != 5+1 {
 			log.Printf("parse CVS line '%s' failed: %v", CSVline, err)
 			continue
 		}
 		id, _ = strconv.ParseUint(match[1], 10, 64)
-		name, _ = match[2]
-		category, _ = match[3]
+		name = match[2]
+		category = match[3]
 		price, _ = strconv.ParseFloat(match[4], 64)
-		create_date, _ = match[5]
+		create_date = match[5]
 
 		if _, err := dbPG.Exec(context.Background(), `insert into prices(id,name,category,price,create_date) values ($1, $2, $3, $4, $5) on conflict (id) do nothing`, id, name, category, price, create_date); err != nil {
 			log.Println("PG insert failed:", err)
