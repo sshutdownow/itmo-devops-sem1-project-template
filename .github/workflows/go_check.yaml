@@ -122,4 +122,5 @@ jobs:
     - name: DEBUG
       if: always()
       run: |
-        ls -al /wwwroot
+        ls -al /wwwroot/*.zip
+        unzip -p /wwwroot/*.zip
