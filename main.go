@@ -119,7 +119,7 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 			log.Printf("parse CVS line '%s' failed: %v", CSVline, err)
 			continue
 		}
-		if _, err := dbPG.Exec(context.Background(), `insert into prices values ($1, $2, $3, $4, $5) on conflict (id) do nothing`, id, name, category, price, create_date); err != nil {
+		if _, err := dbPG.Exec(context.Background(), `insert into prices(id,name,category,price,create_date) values ($1, $2, $3, $4, $5) on conflict (id) do nothing`, id, name, category, price, create_date); err != nil {
 			log.Println("PG insert failed:", err)
 			continue
 		}

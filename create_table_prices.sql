@@ -21,8 +21,7 @@ select count(id) as total_items, count(distinct category) as total_categories, s
 -- total_items — общее количество добавленных элементов.
 -- total_categories — общее количество категорий.
 -- total_price — суммарная стоимость всех объектов в базе данных.
-
-
+/*
 insert into prices(id,name,category,price,create_date) values
 (1,'iPhone 13','Electronics', 799.99,'2024-01-01'),
 (21,'iPhone 13','Electronics',799.99,'2024-01-01'),
@@ -38,7 +37,6 @@ insert into prices(id,name,category,price,create_date) values
 (8,'Bluetooth Speaker','Electronics',79.99,'2024-01-31')
 ON conflict do nothing;
 
-/*
 CREATE TABLE IF NOT EXISTS import_files (
 	bigserial NOT NULL,
 	filename varchar(255) NOT NULL DEFAULT 'data.csv',
