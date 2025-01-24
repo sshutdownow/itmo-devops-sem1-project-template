@@ -109,15 +109,15 @@ func HandleGET(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Запись данных в архив
+	if err := zipW.Close(); err != nil {
+		log.Println("zip close failed:", err)
+	}
 	zipFileName := "/wwwroot/response.zip"
 	if err := os.MkdirAll(filepath.Dir(zipFileName), 0700); err != nil {
 		log.Println("os.MkdirAll failed:", err)
 	}
 	if err := os.WriteFile(zipFileName, buff.Bytes(), 0600); err != nil {
 		log.Println("os.WriteFile failed:", err)
-	}
-	if err := zipW.Close(); err != nil {
-		log.Println("zip close failed:", err)
 	}
 
 	w.Header().Set("Content-Type", "application/zip")
