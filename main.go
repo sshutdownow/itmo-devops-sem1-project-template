@@ -79,8 +79,8 @@ func HandleGET(w http.ResponseWriter, r *http.Request) {
 		log.Println("Error sending notification:", err)
 	}
 	// Сжатие данных
-	var buff bytes.Buffer
-	zipW := zip.NewWriter(&buff)
+	buff := new(bytes.Buffer)
+	zipW := zip.NewWriter(buff)
 	f, err := zipW.Create("data.csv")
 	if err != nil {
 		log.Println(err)
