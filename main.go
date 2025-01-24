@@ -31,13 +31,16 @@ func init() {
 		os.Exit(0)
 	}
 	flag.Parse()
+	/*
+	   fLog, err := os.OpenFile("/var/tmp/sem1d.log", os.O_RDWR|os.O_CREATE|os.O_APPEND, 0666)
 
-	fLog, err := os.OpenFile("/var/tmp/sem1d.log", os.O_RDWR|os.O_CREATE|os.O_APPEND, 0666)
-	if err != nil {
-		log.Fatalf("error opening file: %v", err)
-	}
-	//defer fLog.Close()
-	log.SetOutput(fLog)
+	   	if err != nil {
+	   		log.Fatalf("error opening file: %v", err)
+	   	}
+
+	   // defer fLog.Close()
+	   log.SetOutput(fLog)
+	*/
 }
 
 func main() {
@@ -119,22 +122,19 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 		if i == 0 { // CSV header
 			continue
 		}
-		var id uint64
-		var name, category string
-		var price float64
-		var create_date string
-		/*
-			n, err := fmt.Sscanf(CSVline, "%d,%s,%s,%f,%s", &id, &name, &category, &price, &create_date)
-			if err != io.EOF || n != 5 {
-				log.Printf("parse CVS line '%s' failed: %v", CSVline, err)
-				continue
-			}*/
+
 		re := regexp.MustCompile(`^(\d+),(.*),(.*),(.*),(.*)$`)
 		match := re.FindStringSubmatch(CSVline)
 		if re.NumSubexp() != 5 || len(match) != 5+1 {
 			log.Printf("parse CVS line '%s' failed: %v", CSVline, err)
 			continue
 		}
+
+		var id uint64
+		var name, category string
+		var price float64
+		var create_date string
+
 		id, _ = strconv.ParseUint(match[1], 10, 64)
 		name = match[2]
 		category = match[3]
