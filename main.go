@@ -84,8 +84,8 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 	defer POSTfile.Close()
 	log.Println("POST recieved file:", POSTinfo.Filename)
 
-	var buf bytes.Buffer
-	io.Copy(&buf, POSTfile)
+	buf := new(bytes.Buffer)
+	io.Copy(buf, POSTfile)
 
 	zipReader, err := zip.NewReader(bytes.NewReader(buf.Bytes()), int64(buf.Len()))
 	if err != nil {
