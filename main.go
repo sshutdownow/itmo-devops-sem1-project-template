@@ -125,7 +125,7 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	var json string
-	if err := dbPG.QueryRow(context.Background(), `select row_to_json(total_items,total_categories,total_price) from v_total`).Scan(&json); err != nil {
+	if err := dbPG.QueryRow(context.Background(), `select row_to_json(j) v_total from (select total_items,total_categories,total_price from v_total) j`).Scan(&json); err != nil {
 		log.Println("PG select failed:", err)
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return
