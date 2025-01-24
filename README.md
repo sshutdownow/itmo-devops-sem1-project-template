@@ -12,10 +12,10 @@ REST API сервис для загрузки и выгрузки данных �
 Как установить и запустить приложение локально?
 
 1. Установить СУБД PostgreSQL:
-
-`apt update
-apt install postgresql`
-
+```
+apt update
+apt install postgresql
+```
 2. Создать БД и пользователя:
 ```
 su -l postgres
