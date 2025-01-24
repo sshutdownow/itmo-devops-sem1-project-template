@@ -17,18 +17,19 @@ REST API сервис для загрузки и выгрузки данных �
 apt install postgresql`
 
 2. Создать БД и пользователя:
-`su -l postgres
+```
+su -l postgres
 psql <<EOF
 CREATE DATABASE "project-sem-1";
 CREATE USER validator WITH PASSWORD 'val1dat0r';"
 GRANT ALL PRIVILEGES ON DATABASE "project-sem-1" TO validator;'
 GRANT CREATE ON SCHEMA public TO validator;"
-EOF`
-
-3. Установить Go lang:
+EOF
+```
+4. Установить Go lang:
 `apt install golang`
 
-4. Склонируйте репозиторий проекта:
+5. Склонируйте репозиторий проекта:
 [git clone git@github.com:/itmo-devops-sem1-project-template.git](https://github.com/sshutdownow/itmo-devops-sem1-project.git)
 
 Далее все действия выполняются в директории проекта: itmo-devops-sem1-project
