@@ -1,17 +1,17 @@
 package main
 
-// super simple server based on exec (zip, psql)
-
 import (
 	"archive/zip"
 	"bytes"
 	"context"
 	"flag"
 	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -68,6 +68,71 @@ func main() {
 func HandlePOST(w http.ResponseWriter, r *http.Request) {
 	log.Println("HandlePOST")
 
+	if err := r.ParseMultipartForm(0); err != nil { // max file size
+		log.Println("Parsing Form failed:", err)
+		http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
+		return
+	}
+	defer r.MultipartForm.RemoveAll()
+
+	POSTfile, POSTinfo, err := r.FormFile("file")
+	if err != nil {
+		log.Println("FormFile failed:", err)
+		http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
+		return
+	}
+	defer POSTfile.Close()
+	log.Println("POST recieved file:", POSTinfo.Filename)
+
+	var buf bytes.Buffer
+	io.Copy(&buf, POSTfile)
+
+	zipReader, err := zip.NewReader(bytes.NewReader(buf.Bytes()), int64(buf.Len()))
+	if err != nil {
+		log.Println("zip.NewReader failed", err)
+	}
+
+	dataCSV, err := zipReader.Open("data.csv")
+	if err != nil {
+		log.Println("no file 'data.csv' in zip")
+		http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
+		return
+	}
+
+	csvBuf, err := io.ReadAll(dataCSV)
+	if err != nil {
+		log.Println("io.ReadAll zip:", err)
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		return
+	}
+
+	for i, CSVline := range strings.Split(string(csvBuf), "\n") {
+		if i == 0 { // CSV header
+			continue
+		}
+		var id uint64
+		var name, category string
+		var price float64
+		var create_date string
+		n, err := fmt.Sscanf(CSVline, "%d,%s,%s,%f,%s", &id, &name, &category, &price, &create_date)
+		if err != nil || n != 5 {
+			log.Printf("parse CVS line '%s' failed: %v", CSVline, err)
+			continue
+		}
+		if _, err := dbPG.Exec(context.Background(), `insert into prices values ($1, $2, $3, $4, $5) on conflict (id) do nothing`, id, name, category, price, create_date); err != nil {
+			log.Println("PG insert failed:", err)
+			continue
+		}
+	}
+	var json string
+	if err := dbPG.QueryRow(context.Background(), `select row_to_json(total_items,total_categories,total_price) from v_total`).Scan(&json); err != nil {
+		log.Println("PG select failed:", err)
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.Write([]byte(json))
 }
 
 // GET /api/v0/prices
@@ -76,7 +141,9 @@ func HandleGET(w http.ResponseWriter, r *http.Request) {
 
 	rows, err := dbPG.Query(context.Background(), `select * from prices where id is not null`)
 	if err != nil {
-		log.Println("Error sending notification:", err)
+		log.Println("PG select failed:", err)
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		return
 	}
 	// Сжатие данных
 	buff := new(bytes.Buffer)
@@ -87,13 +154,11 @@ func HandleGET(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// write csv header
-	_, err = f.Write([]byte("id,name,category,price,create_date\n"))
-	if err != nil {
-		log.Println("write csv header:", err)
+	if _, err := f.Write([]byte("id,name,category,price,create_date\n")); err != nil {
+		log.Println("write csv header failed:", err)
 	}
 
 	for rows.Next() {
-		// id,name,category,price,create_date
 		var id uint64
 		var name, category string
 		var price float64
@@ -102,9 +167,9 @@ func HandleGET(w http.ResponseWriter, r *http.Request) {
 		if err := rows.Scan(&id, &name, &category, &price, &create_date); err != nil {
 			log.Println("rows.Scan failed:", err)
 		}
-
+		// write csv data line
 		if _, err := f.Write([]byte(fmt.Sprintf("%d,%s,%s,%.2f,%s\n", id, name, category, price, create_date))); err != nil {
-			log.Println("write csv data:", err)
+			log.Println("write csv data failed:", err)
 		}
 	}
 
