@@ -21,9 +21,8 @@ const (
 	DefaultZipFileName = "/wwwroot/response.zip"
 	SQLInsertCVS       = `insert into prices(id,name,category,price,create_date) values ($1, $2, $3, $4, $5) on conflict (id) do nothing`
 	SQLSelectJSON      = `SELECT row_to_json(j) v_total FROM (SELECT total_items,total_categories,total_price FROM v_total) j`
-	// chr(10) == '\n'
-	SQLSelectCVS = `SELECT 'id,name,category,price,create_date' ||chr(10)|| \
-							STRING_AGG( CONCAT_WS(',', id, name, category, price, create_date),\
+	SQLSelectCVS       = `SELECT 'id,name,category,price,create_date' ||chr(10)|| -- chr(10) == '\n'
+							STRING_AGG (CONCAT_WS(',', id, name, category, price, create_date),
 										chr(10) ORDER by id) as cvs_file FROM prices`
 )
 
