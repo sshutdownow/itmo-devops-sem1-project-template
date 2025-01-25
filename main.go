@@ -130,7 +130,7 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 
 		match := reCSVline.FindStringSubmatch(CSVline)
 		if reCSVline.NumSubexp()+1 != len(match) { // match[0] - вся строка целиком
-			log.Printf("parse CVS line '%s' failed: %v", CSVline, err)
+			log.Println("parse by regexp failed, CVS line is ", CSVline)
 			continue
 		}
 
