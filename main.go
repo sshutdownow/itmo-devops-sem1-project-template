@@ -10,12 +10,15 @@ import (
 	"log"
 	"net/http"
 	"os"
-	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+const (
+	DefaultZipFileName = "/wwwroot/response.zip"
 )
 
 var (
@@ -143,13 +146,13 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 		create_date = match[5]
 
 		if _, err := dbPG.Exec(context.Background(), `insert into prices(id,name,category,price,create_date) values ($1, $2, $3, $4, $5) on conflict (id) do nothing`, id, name, category, price, create_date); err != nil {
-			log.Println("PG insert failed:", err)
+			log.Println("PG insert CVS line failed:", err)
 			continue
 		}
 	}
 	var json string
 	if err := dbPG.QueryRow(context.Background(), `select row_to_json(j) v_total from (select total_items,total_categories,total_price from v_total) j`).Scan(&json); err != nil {
-		log.Println("PG select failed:", err)
+		log.Println("PG select JSON failed:", err)
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return
 	}
@@ -162,70 +165,44 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 func HandleGET(w http.ResponseWriter, r *http.Request) {
 	log.Println("HandleGET")
 	var CSV string
-	// chr(10) == '\n'
+	// получаем CVS целиком. chr(10) == '\n'
 	if err := dbPG.QueryRow(context.Background(), `SELECT 'id,name,category,price,create_date' ||chr(10)|| STRING_AGG(CONCAT_WS(',', id, name, category, price, create_date), chr(10) ORDER by id) as cvs_file FROM prices`).Scan(&CSV); err != nil {
 		log.Println("PG select CVS failed:", err)
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return
 	}
-	/*
-		rows, err := dbPG.Query(context.Background(), `select * from prices where id is not null`)
-		if err != nil {
-			log.Println("PG select failed:", err)
-			http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
-			return
-		}
-	*/
+
 	// Сжатие данных
 	buff := new(bytes.Buffer)
 	zipW := zip.NewWriter(buff)
 	f, err := zipW.Create("data.csv")
 	if err != nil {
-		log.Println(err)
+		log.Println("zipW.Create('data.csv') failed:", err)
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return
 	}
 
-	// write csv at once
+	// отправляем CSV в zip
 	if _, err := f.Write([]byte(CSV)); err != nil {
 		log.Println("write CSV to zip failed:", err)
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		return
 	}
 
-	/*
-		// write csv header
-		if _, err := f.Write([]byte("id,name,category,price,create_date\n")); err != nil {
-			log.Println("write csv header failed:", err)
-		}
-
-		for rows.Next() {
-			var id uint64
-			var name, category string
-			var price float64
-			var create_date string
-
-			if err := rows.Scan(&id, &name, &category, &price, &create_date); err != nil {
-				log.Println("rows.Scan failed:", err)
-				continue
-			}
-			// write csv data line
-			if _, err := f.Write([]byte(fmt.Sprintf("%d,%s,%s,%.2f,%s\n", id, name, category, price, create_date))); err != nil {
-				log.Println("write csv data failed:", err)
-			}
-		}
-	*/
 	// Запись данных в архив
 	if err := zipW.Close(); err != nil {
 		log.Println("zip close failed:", err)
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		return
 	}
-	zipFileName := "/wwwroot/response.zip"
-	if err := os.MkdirAll(filepath.Dir(zipFileName), 0700); err != nil {
-		log.Println("os.MkdirAll failed:", err)
-	}
-	if err := os.WriteFile(zipFileName, buff.Bytes(), 0600); err != nil {
+
+	if err := os.WriteFile(DefaultZipFileName, buff.Bytes(), 0600); err != nil {
 		log.Println("os.WriteFile failed:", err)
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		return
 	}
 
 	w.Header().Set("Content-Type", "application/zip")
 	w.Header().Set("Content-Disposition", "attachment; filename='response.zip'")
-	http.ServeFile(w, r, zipFileName)
+	http.ServeFile(w, r, DefaultZipFileName)
 }
