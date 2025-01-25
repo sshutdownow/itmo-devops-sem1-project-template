@@ -36,7 +36,7 @@ fi
 
 echo -n "Создаём хранимую процедуру с SECURITY DEFINER в PostgreSQL..."
 
-if su -l postgres -c "psql -h localhost -U postgres -d project-sem-1 -q -b -f create_proc_prices.sql" 2>/dev/null; then
+if su postgres -c "psql -h localhost -U postgres -d project-sem-1 -q -b -f create_proc_prices.sql" 2>/dev/null; then
                 echo -e "${GREEN}✓ таблица в PostgreSQL создана${NC}"
 else
                 echo -e "${RED}✗ Ошибка выполнения запроса${NC}"
