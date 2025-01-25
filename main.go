@@ -122,13 +122,11 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	reCSVline := regexp.MustCompile(`^(\d+),([^,]+),([^,]+),(\d+\.?\d{0,2}),(\d{4}-\d{2}-\d{2})$`)
-
 	for i, CSVline := range strings.Split(string(csvBuf), "\n") {
 		if i == 0 { // CSV header
 			continue
 		}
-
+		reCSVline := regexp.MustCompile(`^(\d+),([^,]+),([^,]+),(\d+\.?\d{0,2}),(\d{4}-\d{2}-\d{2})$`)
 		match := reCSVline.FindStringSubmatch(CSVline)
 		if reCSVline.NumSubexp()+1 == len(match) { // match[0] - вся строка целиком
 			log.Printf("parse CVS line '%s' failed: %v", CSVline, err)
