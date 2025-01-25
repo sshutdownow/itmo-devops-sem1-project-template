@@ -122,12 +122,13 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	re := regexp.MustCompile(`^(\d+),(.*),(.*),(\d+\.?\d{0,2}),([\d\-]+)$`)
+
 	for i, CSVline := range strings.Split(string(csvBuf), "\n") {
 		if i == 0 { // CSV header
 			continue
 		}
 
-		re := regexp.MustCompile(`^(\d+),(.*),(.*),(.*),(.*)$`)
 		match := re.FindStringSubmatch(CSVline)
 		if re.NumSubexp() != 5 || len(match) != 5+1 {
 			log.Printf("parse CVS line '%s' failed: %v", CSVline, err)
