@@ -161,13 +161,21 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 // GET /api/v0/prices
 func HandleGET(w http.ResponseWriter, r *http.Request) {
 	log.Println("HandleGET")
-	// SELECT STRING_AGG(CONCAT_WS(',', id, name, category, price, create_date), chr(10) ORDER by id) as cvs_file FROM prices; -- char(10) - это line feed
-	rows, err := dbPG.Query(context.Background(), `select * from prices where id is not null`)
-	if err != nil {
-		log.Println("PG select failed:", err)
+	var CSV string
+	// chr(10) == '\n'
+	if err := dbPG.QueryRow(context.Background(), `SELECT 'id,name,category,price,create_date' ||chr(10)|| STRING_AGG(CONCAT_WS(',', id, name, category, price, create_date), chr(10) ORDER by id) as cvs_file FROM prices`).Scan(&CSV); err != nil {
+		log.Println("PG select CVS failed:", err)
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return
 	}
+	/*
+		rows, err := dbPG.Query(context.Background(), `select * from prices where id is not null`)
+		if err != nil {
+			log.Println("PG select failed:", err)
+			http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+			return
+		}
+	*/
 	// Сжатие данных
 	buff := new(bytes.Buffer)
 	zipW := zip.NewWriter(buff)
@@ -178,27 +186,33 @@ func HandleGET(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// write csv header
-	if _, err := f.Write([]byte("id,name,category,price,create_date\n")); err != nil {
-		log.Println("write csv header failed:", err)
+	// write csv at once
+	if _, err := f.Write([]byte(CSV)); err != nil {
+		log.Println("write CSV to zip failed:", err)
 	}
 
-	for rows.Next() {
-		var id uint64
-		var name, category string
-		var price float64
-		var create_date string
-
-		if err := rows.Scan(&id, &name, &category, &price, &create_date); err != nil {
-			log.Println("rows.Scan failed:", err)
-			continue
+	/*
+		// write csv header
+		if _, err := f.Write([]byte("id,name,category,price,create_date\n")); err != nil {
+			log.Println("write csv header failed:", err)
 		}
-		// write csv data line
-		if _, err := f.Write([]byte(fmt.Sprintf("%d,%s,%s,%.2f,%s\n", id, name, category, price, create_date))); err != nil {
-			log.Println("write csv data failed:", err)
-		}
-	}
 
+		for rows.Next() {
+			var id uint64
+			var name, category string
+			var price float64
+			var create_date string
+
+			if err := rows.Scan(&id, &name, &category, &price, &create_date); err != nil {
+				log.Println("rows.Scan failed:", err)
+				continue
+			}
+			// write csv data line
+			if _, err := f.Write([]byte(fmt.Sprintf("%d,%s,%s,%.2f,%s\n", id, name, category, price, create_date))); err != nil {
+				log.Println("write csv data failed:", err)
+			}
+		}
+	*/
 	// Запись данных в архив
 	if err := zipW.Close(); err != nil {
 		log.Println("zip close failed:", err)
