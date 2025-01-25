@@ -1,5 +1,3 @@
-ALTER ROLE validator SUPERUSER;
-
 -- id,name,category,price,create_date
 
 CREATE TABLE IF NOT EXISTS prices (

@@ -31,16 +31,15 @@ func init() {
 		os.Exit(0)
 	}
 	flag.Parse()
-	/*
-	   fLog, err := os.OpenFile("/var/tmp/sem1d.log", os.O_RDWR|os.O_CREATE|os.O_APPEND, 0666)
 
-	   	if err != nil {
-	   		log.Fatalf("error opening file: %v", err)
-	   	}
+	fLog, err := os.OpenFile("/var/tmp/sem1d.log", os.O_RDWR|os.O_CREATE|os.O_APPEND, 0666)
 
-	   // defer fLog.Close()
-	   log.SetOutput(fLog)
-	*/
+	if err != nil {
+		log.Fatalf("error opening file: %v", err)
+	}
+
+	// defer fLog.Close()
+	log.SetOutput(fLog)
 }
 
 func main() {
@@ -102,6 +101,8 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 	zipReader, err := zip.NewReader(bytes.NewReader(buf.Bytes()), int64(buf.Len()))
 	if err != nil {
 		log.Println("zip.NewReader failed", err)
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		return
 	}
 
 	dataCSV, err := zipReader.Open(zipReader.File[0].Name)
@@ -160,7 +161,7 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 // GET /api/v0/prices
 func HandleGET(w http.ResponseWriter, r *http.Request) {
 	log.Println("HandleGET")
-
+	// SELECT STRING_AGG(CONCAT_WS(',', id, name, category, price, create_date), chr(10) ORDER by id) as cvs_file FROM prices; -- char(10) - это line feed
 	rows, err := dbPG.Query(context.Background(), `select * from prices where id is not null`)
 	if err != nil {
 		log.Println("PG select failed:", err)
@@ -173,6 +174,8 @@ func HandleGET(w http.ResponseWriter, r *http.Request) {
 	f, err := zipW.Create("data.csv")
 	if err != nil {
 		log.Println(err)
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		return
 	}
 
 	// write csv header
@@ -188,6 +191,7 @@ func HandleGET(w http.ResponseWriter, r *http.Request) {
 
 		if err := rows.Scan(&id, &name, &category, &price, &create_date); err != nil {
 			log.Println("rows.Scan failed:", err)
+			continue
 		}
 		// write csv data line
 		if _, err := f.Write([]byte(fmt.Sprintf("%d,%s,%s,%.2f,%s\n", id, name, category, price, create_date))); err != nil {
