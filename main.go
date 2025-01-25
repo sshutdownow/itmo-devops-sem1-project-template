@@ -19,6 +19,12 @@ import (
 
 const (
 	DefaultZipFileName = "/wwwroot/response.zip"
+	SQLInsertCVS       = `insert into prices(id,name,category,price,create_date) values ($1, $2, $3, $4, $5) on conflict (id) do nothing`
+	SQLSelectJSON      = `SELECT row_to_json(j) v_total FROM (SELECT total_items,total_categories,total_price FROM v_total) j`
+	// chr(10) == '\n'
+	SQLSelectCVS = `SELECT 'id,name,category,price,create_date' ||chr(10)|| \
+							STRING_AGG( CONCAT_WS(',', id, name, category, price, create_date),\
+										chr(10) ORDER by id) as cvs_file FROM prices`
 )
 
 var (
@@ -130,7 +136,7 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 
 		match := reCSVline.FindStringSubmatch(CSVline)
 		if reCSVline.NumSubexp()+1 != len(match) { // match[0] - вся строка целиком
-			log.Println("parse by regexp failed, CVS line is ", CSVline)
+			log.Printf("parse by regexp failed, CVS line: '%s'\n", CSVline)
 			continue
 		}
 
@@ -145,13 +151,13 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 		price, _ = strconv.ParseFloat(match[4], 64)
 		create_date = match[5]
 
-		if _, err := dbPG.Exec(context.Background(), `insert into prices(id,name,category,price,create_date) values ($1, $2, $3, $4, $5) on conflict (id) do nothing`, id, name, category, price, create_date); err != nil {
+		if _, err := dbPG.Exec(context.Background(), SQLInsertCVS, id, name, category, price, create_date); err != nil {
 			log.Println("PG insert CVS line failed:", err)
 			continue
 		}
 	}
 	var json string
-	if err := dbPG.QueryRow(context.Background(), `select row_to_json(j) v_total from (select total_items,total_categories,total_price from v_total) j`).Scan(&json); err != nil {
+	if err := dbPG.QueryRow(context.Background(), SQLSelectJSON).Scan(&json); err != nil {
 		log.Println("PG select JSON failed:", err)
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return
@@ -165,8 +171,8 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 func HandleGET(w http.ResponseWriter, r *http.Request) {
 	log.Println("HandleGET")
 	var CSV string
-	// получаем CVS целиком. chr(10) == '\n'
-	if err := dbPG.QueryRow(context.Background(), `SELECT 'id,name,category,price,create_date' ||chr(10)|| STRING_AGG(CONCAT_WS(',', id, name, category, price, create_date), chr(10) ORDER by id) as cvs_file FROM prices`).Scan(&CSV); err != nil {
+	// получаем CVS целиком
+	if err := dbPG.QueryRow(context.Background(), SQLSelectCVS).Scan(&CSV); err != nil {
 		log.Println("PG select CVS failed:", err)
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return
