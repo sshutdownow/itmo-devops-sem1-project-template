@@ -45,7 +45,7 @@ fi
 
 
 echo -n "Создаём процедуры в PostgreSQL..."
-if sudo -u postgres psql -h $DB_HOST -U postgres -d $DB_NAME -q -b -f create_proc_prices.sql 2>/dev/null; then
+if sudo -u postgres psql -h $DB_HOST -U postgres -d $DB_NAME -v -b -f create_proc_prices.sql ; then
                 echo -e "${GREEN}✓ таблица в PostgreSQL создана${NC}"
 else
                 echo -e "${RED}✗ Ошибка выполнения запроса${NC}"
