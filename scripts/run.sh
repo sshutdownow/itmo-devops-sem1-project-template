@@ -10,11 +10,11 @@ if [ ! -x sem1d ] ; then
     exit 1
 fi
 
-echo -n "Запускаем приложение.."
+echo -n "Запуск приложения..."
 nohup ./sem1d --dburl="${DATABASE_URL}" >& /dev/null &
 if [[ $? -eq 0 ]]; then
-        echo -e "${GREEN}OK.${NC} PID $!"
+        echo -e "${GREEN}✓ Готово.${NC} PID $!"
     else
-        echo -e "${RED}!OK.${NC}"
+        echo -e "${RED}✗ Ошибка.${NC}"
         exit 2
 fi
