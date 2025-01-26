@@ -123,4 +123,5 @@ jobs:
       if: always()
       run: |
         unzip -p /wwwroot/*.zip
-        cat /var/tmp/sem1d.log
+        [ -f /var/tmp/sem1d.log ] && cat /var/tmp/sem1d.log
+        
