@@ -136,7 +136,7 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	TAR_END:
-	} else {
+	} else { // zip
 		zipReader, err := zip.NewReader(bytes.NewReader(buf.Bytes()), int64(buf.Len()))
 		if err != nil {
 			log.Println("zip.NewReader failed", err)
@@ -144,15 +144,14 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		dataCSV, err := zipReader.Open(zipReader.File[0].Name)
+		zipCSV, err := zipReader.Open(zipReader.File[0].Name)
 		if err != nil {
 			log.Printf("no file '%s' in zip\n", zipReader.File[0].Name)
 			http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
 			return
 		}
 
-		csvBuf, err = io.ReadAll(dataCSV)
-		if err != nil {
+		if csvBuf, err = io.ReadAll(zipCSV); err != nil {
 			log.Println("io.ReadAll zip:", err)
 			http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 			return
@@ -197,7 +196,7 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 func HandleGET(w http.ResponseWriter, r *http.Request) {
 	log.Println("HandleGET")
 	var CSV string
-	// получаем CVS целиком
+	// получаем готовый CSV целиком
 	if err := dbPG.QueryRow(context.Background(), SQLSelectCVS).Scan(&CSV); err != nil {
 		log.Println("PG select CVS failed:", err)
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
