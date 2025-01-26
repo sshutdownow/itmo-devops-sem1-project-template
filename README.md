@@ -4,22 +4,23 @@ REST API сервис для загрузки и выгрузки данных �
 
 ## Требования к системе
 
-Операционная система: Linux (рекомендуется актуальная Ubuntu LTS)
 Аппаратные требования: минимум 2 ГБ ОЗУ и 2 ГБ свободного места на диске
-СУБД: PostgreSQL, стандартный порт 5432
+Операционная система: Linux Ubuntu (рекомендуется актуальная LTS-версия)
+СУБД: PostgreSQL >= 9.5, стандартный порт 5432
 
 ## Установка и запуск
 Как установить и запустить приложение локально?
 
-1. Установить СУБД PostgreSQL:
+1. Установить и запустить СУБД PostgreSQL:
 ```
-apt update
-apt install postgresql
+sudo apt update
+sudo apt install postgresql postgresql-contrib
+sudo systemctl start postgresql.service
 ```
 2. Создать БД и пользователя:
 ```
 su -l postgres
-psql <<EOF
+psql -v ON_ERROR_STOP=1 <<-EOF
 CREATE DATABASE "project-sem-1";
 CREATE USER validator WITH PASSWORD 'val1dat0r';"
 GRANT ALL PRIVILEGES ON DATABASE "project-sem-1" TO validator;'
@@ -27,22 +28,20 @@ GRANT CREATE ON SCHEMA public TO validator;"
 EOF
 ```
 4. Установить Go lang:
-`apt install golang`
+`sudo apt install golang`
 
 5. Склонируйте репозиторий проекта:
 [git clone git@github.com:/itmo-devops-sem1-project-template.git](https://github.com/sshutdownow/itmo-devops-sem1-project.git)
 
-Далее все действия выполняются в директории проекта: itmo-devops-sem1-project
+6. Далее все действия выполняются в директории проекта:
+`cd itmo-devops-sem1-project`
 
-6. Создание необходимых таблиц в БД и компиляция приложения:
+8. Создание необходимых таблиц в БД и компиляция приложения:
 `sh scripts/prepare.sh`
 
-
-7. Запуск приложения
+9. Запуск приложения
 `sh scripts/run.sh`
-
-запустится Go-сервер на 8080 tcp-порту.
-
+запустится Go-сервер `sem1d` на 8080 tcp-порту.
 
 ## Тестирование
 
