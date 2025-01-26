@@ -27,14 +27,15 @@ const (
 )
 
 var (
-	port = flag.Int("port", 8080, "port for http server")
-	host = flag.String("host", "localhost", "host for http server")
-	dbPG *pgxpool.Pool
+	port  = flag.Int("port", 8080, "port for http server")
+	host  = flag.String("host", "localhost", "host for http server")
+	dbURL = flag.String("dburl", "postgres://", "url example postgres://username:password@localhost:5432/database_name")
+	dbPG  *pgxpool.Pool
 )
 
 func init() {
 	flag.Usage = func() {
-		fmt.Printf("Usage: %s [host='localhost'] [port=8080]\n", os.Args[0])
+		fmt.Printf("Usage: %s [host='localhost'] [port=8080] [dburl='postgres://']\n", os.Args[0])
 		flag.PrintDefaults()
 		os.Exit(0)
 	}
@@ -53,8 +54,7 @@ func init() {
 func main() {
 	log.Println("Starting http server.")
 
-	// urlExample := "postgres://username:password@localhost:5432/database_name"
-	poolConfig, err := pgxpool.ParseConfig(os.Getenv("DATABASE_URL"))
+	poolConfig, err := pgxpool.ParseConfig(*dbURL)
 	if err != nil {
 		log.Fatalln("Unable to parse DATABASE_URL:", err)
 	}
