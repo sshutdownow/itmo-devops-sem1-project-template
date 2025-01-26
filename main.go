@@ -95,7 +95,6 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 	}
 	defer r.MultipartForm.RemoveAll()
 
-	FileType := r.Form.Get("type")
 	POSTfile, POSTinfo, err := r.FormFile("file")
 	if err != nil {
 		log.Println("FormFile failed:", err)
@@ -106,31 +105,37 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 	log.Println("POST recieved file:", POSTinfo.Filename)
 
 	buf := new(bytes.Buffer)
-	io.Copy(buf, POSTfile)
+	if _, err = io.Copy(buf, POSTfile); err != nil {
+		log.Println("Copy from POST file failed:", err)
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		return
+	}
+
 	var csvBuf []byte
-	if FileType == "tar" {
+	if r.Form.Get("type") == "tar" {
 		tarReader := tar.NewReader(bytes.NewReader(buf.Bytes()))
-		for tarHeader, err := tarReader.Next() {
+		for {
+			tarHeader, err := tarReader.Next()
 			switch {
-				// no more files
-				case err == io.EOF:
-					break
-				case err != nil:
-					log.Println("tarReader.Next failed:", err)
+			case err == io.EOF: // no more files
+				goto TAR_END
+			case err != nil:
+				log.Println("tarReader.Next failed:", err)
+				http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+				return
+			case tarHeader == nil:
+				continue
+			case tarHeader.Typeflag == tar.TypeDir: // dir
+				continue
+			case tarHeader.Typeflag == tar.TypeReg: // file
+				if csvBuf, err = io.ReadAll(tarReader); err != nil {
+					log.Println("io.ReadAll tar:", err)
 					http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 					return
-				case tarHeader == nil:
-					continue
-				case tarHeader.Typeflag == tar.TypeDir: // dir
-					continue
-				case tarHeader.Typeflag == tar.TypeReg: // file
-					if csvBuf, err = io.ReadAll(tarReader); err != nil {
-						log.Println("io.ReadAll tar:", err)
-						http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
-						return
-					}
+				}
 			}
 		}
+	TAR_END:
 	} else {
 		zipReader, err := zip.NewReader(bytes.NewReader(buf.Bytes()), int64(buf.Len()))
 		if err != nil {
@@ -153,7 +158,7 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	
+
 	reCSVline := regexp.MustCompile(`^(\d+),(.*),(.*),(\d+\.?\d{0,2}),(\d{4}-\d{2}-\d{2})$`)
 	for i, CSVline := range strings.Split(string(csvBuf), "\n") {
 		if i == 0 { // CSV header
