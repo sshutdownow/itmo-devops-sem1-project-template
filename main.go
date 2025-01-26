@@ -150,14 +150,14 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 	}
 
 	reCSVline := regexp.MustCompile(`^(\d+),(.*),(.*),(\d+\.?\d{0,2}),(\d{4}-\d{2}-\d{2})$`)
-	for i, CSVline := range strings.Split(string(csvBuf), "\n") {
+	for i, CSVline := range strings.FieldsFunc(string(csvBuf), func(c rune) bool { return c == '\n' } ) {
 		if i == 0 { // CSV header
 			continue
 		}
 
 		match := reCSVline.FindStringSubmatch(CSVline)
 		if reCSVline.NumSubexp()+1 != len(match) { // match[0] - вся строка целиком
-			log.Printf("parse by regexp failed, CVS line: '%s'\n", CSVline)
+			log.Printf("parse by regexp failed, CSV line: '%s'\n", CSVline)
 			continue
 		}
 
@@ -168,7 +168,7 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 		create_date := match[5]
 
 		if _, err := dbPG.Exec(context.Background(), SQLInsertCVS, id, name, category, price, create_date); err != nil {
-			log.Println("PG insert CVS line failed:", err)
+			log.Println("PG insert CSV line failed:", err)
 			continue
 		}
 	}
