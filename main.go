@@ -41,15 +41,6 @@ func init() {
 		os.Exit(0)
 	}
 	flag.Parse()
-
-	fLog, err := os.OpenFile("/var/tmp/sem1d.log", os.O_RDWR|os.O_CREATE|os.O_APPEND, 0666)
-
-	if err != nil {
-		log.Fatalf("error opening file: %v", err)
-	}
-
-	// defer fLog.Close()
-	log.SetOutput(fLog)
 }
 
 func main() {
