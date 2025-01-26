@@ -54,7 +54,7 @@ func main() {
 	log.Println("Starting http server.")
 
 	// urlExample := "postgres://username:password@localhost:5432/database_name"
-	poolConfig, err := pgxpool.ParseConfig("") //os.Getenv("DATABASE_URL"))
+	poolConfig, err := pgxpool.ParseConfig(os.Getenv("DATABASE_URL"))
 	if err != nil {
 		log.Fatalln("Unable to parse DATABASE_URL:", err)
 	}
