@@ -86,7 +86,7 @@ func main() {
 
 // POST /api/v0/prices
 func HandlePOST(w http.ResponseWriter, r *http.Request) {
-	log.Println("HandlePOST")
+	log.Println("HandlePOST remote IP:", r.RemoteAddr)
 
 	if err := r.ParseMultipartForm(0); err != nil { // max file size
 		log.Println("Parsing Form failed:", err)
@@ -194,7 +194,7 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 
 // GET /api/v0/prices
 func HandleGET(w http.ResponseWriter, r *http.Request) {
-	log.Println("HandleGET")
+	log.Println("HandleGET remote IP:", r.RemoteAddr)
 	var CSV string
 	// получаем готовый CSV целиком
 	if err := dbPG.QueryRow(context.Background(), SQLSelectCVS).Scan(&CSV); err != nil {
