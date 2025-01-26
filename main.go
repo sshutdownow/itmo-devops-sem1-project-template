@@ -22,9 +22,6 @@ const (
 	DefaultZipFileName = "/wwwroot/response.zip"
 	SQLInsertCVS       = `insert into prices(id,name,category,price,create_date) values ($1, $2, $3, $4, $5) on conflict (id) do nothing`
 	SQLSelectJSON      = `SELECT row_to_json(j) as JSONResponse FROM (SELECT total_items,total_categories,total_price FROM v_total) j`
-	SQLSelectCVS       = `SELECT 'id,name,category,price,create_date' || chr(10) || -- chr(10) == '\n'
-									STRING_AGG (CONCAT_WS(',', id, name, category, price, create_date),
-												chr(10) ORDER by id) || chr(10) as CVSFile FROM prices`
 )
 
 var (
@@ -186,15 +183,7 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 // GET /api/v0/prices
 func HandleGET(w http.ResponseWriter, r *http.Request) {
 	log.Println("HandleGET remote IP:", r.RemoteAddr)
-	/*
-		var CSV string
-		// получаем готовый CSV целиком
-		if err := dbPG.QueryRow(context.Background(), SQLSelectCVS).Scan(&CSV); err != nil {
-			log.Println("PG select CVS failed:", err)
-			http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
-			return
-		}
-	*/
+
 	// Сжатие данных
 	buff := new(bytes.Buffer)
 	zipW := zip.NewWriter(buff)
@@ -207,21 +196,20 @@ func HandleGET(w http.ResponseWriter, r *http.Request) {
 
 	conn, err := dbPG.Acquire(context.Background())
 	if err != nil {
-		log.Fatalf("Error acquiring a connection from the pool: %v", err)
+		log.Println("Error acquiring a connection from the pool:", err)
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		return
 	}
+	defer conn.Release()
+
 	res, err := conn.Conn().PgConn().CopyTo(context.Background(), f, `COPY prices TO STDOUT DELIMITER ',' CSV HEADER`)
 	if err != nil {
-		log.Fatalf("CopyTo: %v", err)
+		log.Println("CopyTo failed:", err)
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		return
 	}
-	log.Printf("%d rows exported from PostgreSQL to CVS\n", res.RowsAffected())
-	/*
-		// отправляем CSV в zip
-		if _, err := f.Write([]byte(CSV)); err != nil {
-			log.Println("write CSV to zip failed:", err)
-			http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
-			return
-		}
-	*/
+	log.Printf("PostgreSQL exported %d rows to CSV\n", res.RowsAffected())
+
 	// Запись данных в архив
 	if err := zipW.Close(); err != nil {
 		log.Println("zip close failed:", err)
