@@ -139,16 +139,11 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 
-		var id uint64
-		var name, category string
-		var price float64
-		var create_date string
-
-		id, _ = strconv.ParseUint(match[1], 10, 64)
-		name = match[2]
-		category = match[3]
-		price, _ = strconv.ParseFloat(match[4], 64)
-		create_date = match[5]
+		id, _ := strconv.ParseUint(match[1], 10, 64)
+		name := match[2]
+		category := match[3]
+		price, _ := strconv.ParseFloat(match[4], 64)
+		create_date := match[5]
 
 		if _, err := dbPG.Exec(context.Background(), SQLInsertCVS, id, name, category, price, create_date); err != nil {
 			log.Println("PG insert CVS line failed:", err)
