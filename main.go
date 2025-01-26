@@ -57,7 +57,7 @@ func main() {
 
 	poolConfig, err := pgxpool.ParseConfig(*dbURL)
 	if err != nil {
-		log.Fatalln("Unable to parse DATABASE_URL:", err)
+		log.Fatalln("Unable to parse dburl:", err)
 	}
 
 	dbPG, err = pgxpool.NewWithConfig(context.Background(), poolConfig)
@@ -74,7 +74,7 @@ func main() {
 		case http.MethodPost:
 			HandlePOST(w, r)
 		default:
-			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+			http.Error(w, http.StatusText(http.StatusMethodNotAllowed), http.StatusMethodNotAllowed)
 		}
 	})
 
