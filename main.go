@@ -186,7 +186,6 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 // GET /api/v0/prices
 func HandleGET(w http.ResponseWriter, r *http.Request) {
 	log.Println("HandleGET remote IP:", r.RemoteAddr)
-/*
 	var CSV string
 	// получаем готовый CSV целиком
 	if err := dbPG.QueryRow(context.Background(), SQLSelectCVS).Scan(&CSV); err != nil {
@@ -194,7 +193,7 @@ func HandleGET(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return
 	}
-*/
+
 	// Сжатие данных
 	buff := new(bytes.Buffer)
 	zipW := zip.NewWriter(buff)
@@ -205,22 +204,13 @@ func HandleGET(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// получаем готовый CSV целиком и отправляем в zip
-	resCopy, err := dbPG.CopyToWriter(f, `COPY prices TO STDOUT WITH (DELIMITER ',', FORMAT CSV, HEADER)`)
-	if err != nil {
-		log.Errorf("COPY CSV to STDOUT: %+v", err)
-		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
-		return
-    	} 
-	log.Printf("COPY CSV exported %d rows\n", resCopy.RowsAffected())
-/*
 	// отправляем CSV в zip
 	if _, err := f.Write([]byte(CSV)); err != nil {
 		log.Println("write CSV to zip failed:", err)
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return
 	}
-*/
+
 	// Запись данных в архив
 	if err := zipW.Close(); err != nil {
 		log.Println("zip close failed:", err)
