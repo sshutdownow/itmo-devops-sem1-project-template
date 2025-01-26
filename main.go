@@ -186,10 +186,10 @@ func HandleGET(w http.ResponseWriter, r *http.Request) {
 
 	// Сжатие данных
 	buff := new(bytes.Buffer)
-	zipW := zip.NewWriter(buff)
-	f, err := zipW.Create("data.csv")
+	zipWriter := zip.NewWriter(buff)
+	zipIOWriter, err := zipWriter.Create("data.csv")
 	if err != nil {
-		log.Println("zipW.Create('data.csv') failed:", err)
+		log.Println("zipWriter.Create('data.csv') failed:", err)
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return
 	}
@@ -202,7 +202,7 @@ func HandleGET(w http.ResponseWriter, r *http.Request) {
 	}
 	defer conn.Release()
 
-	res, err := conn.Conn().PgConn().CopyTo(context.Background(), f, `COPY prices TO STDOUT DELIMITER ',' CSV HEADER`)
+	res, err := conn.Conn().PgConn().CopyTo(context.Background(), zipIOWriter, `COPY prices TO STDOUT DELIMITER ',' CSV HEADER`)
 	if err != nil {
 		log.Println("CopyTo failed:", err)
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
@@ -211,8 +211,8 @@ func HandleGET(w http.ResponseWriter, r *http.Request) {
 	log.Printf("PostgreSQL exported %d rows to CSV\n", res.RowsAffected())
 
 	// Запись данных в архив
-	if err := zipW.Close(); err != nil {
-		log.Println("zip close failed:", err)
+	if err := zipWriter.Close(); err != nil {
+		log.Println("zipWriter.Close failed:", err)
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return
 	}
