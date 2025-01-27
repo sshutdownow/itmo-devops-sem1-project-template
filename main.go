@@ -10,11 +10,13 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"math"
 	"net/http"
 	"os"
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -23,7 +25,6 @@ import (
 const (
 	DefaultZipFileName = "/wwwroot/response.zip"
 	SQLInsertCVS       = `insert into prices(id,name,category,price,create_date) values ($1, $2, $3, $4, $5) on conflict (id) do nothing returning 1`
-	SQLSelectRES       = `SELECT total_items,total_categories,total_price FROM v_total`
 )
 
 var (
@@ -212,6 +213,21 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 // GET /api/v0/prices
 func HandleGET(w http.ResponseWriter, r *http.Request) {
 	log.Println("HandleGET remote IP:", r.RemoteAddr)
+	var dateStart, dateEnd string = r.URL.Query().Get("start"), r.URL.Query().Get("end")
+	if _, err := time.Parse("2006-01-02", dateStart); err != nil {
+		dateStart = "1900-01-01"
+	}
+	if _, err := time.Parse("2006-01-02", dateEnd); err != nil {
+		dateEnd = "3000-01-01"
+	}
+	priceMin, err := strconv.ParseFloat(r.URL.Query().Get("min"), 64)
+	if err != nil || priceMin < 0 {
+		priceMin = 0
+	}
+	priceMax, err := strconv.ParseFloat(r.URL.Query().Get("max"), 64)
+	if err != nil || priceMax < 0 {
+		priceMax = math.MaxFloat64
+	}
 
 	buff := new(bytes.Buffer)
 	zipWriter := zip.NewWriter(buff)
