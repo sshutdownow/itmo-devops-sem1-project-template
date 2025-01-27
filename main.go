@@ -5,6 +5,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
@@ -20,8 +21,9 @@ import (
 
 const (
 	DefaultZipFileName = "/wwwroot/response.zip"
-	SQLInsertCVS       = `insert into prices(id,name,category,price,create_date) values ($1, $2, $3, $4, $5) on conflict (id) do nothing`
+	SQLInsertCVS       = `insert into prices(id,name,category,price,create_date) values ($1, $2, $3, $4, $5) on conflict (id) do nothing returning 1`
 	SQLSelectJSON      = `SELECT row_to_json(j) as JSONResponse FROM (SELECT total_items,total_categories,total_price FROM v_total) j`
+	SQLSelectRES       = `SELECT total_items,total_categories,total_price FROM v_total`
 )
 
 var (
@@ -147,14 +149,16 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 	}
 
 	reCSVline := regexp.MustCompile(`^(\d+),(.*),(.*),(\d+\.?\d{0,2}),(\d{4}-\d{2}-\d{2})$`)
-	for i, CSVline := range strings.FieldsFunc(string(csvBuf), func(c rune) bool { return c == '\n' }) {
-		if i == 0 { // CSV header
-			continue
-		}
-
+	CSVLines := strings.FieldsFunc(string(csvBuf), func(c rune) bool { return c == '\n' })
+	var total_count, duplicates_count = len(CSVLines), 0
+	for i, CSVline := range CSVLines {
 		match := reCSVline.FindStringSubmatch(CSVline)
 		if reCSVline.NumSubexp()+1 != len(match) { // match[0] - вся строка целиком
-			log.Printf("parse by regexp failed, CSV line: '%s'\n", CSVline)
+			if i > 0 {
+				log.Printf("parse by regexp failed, CSV line: '%s'\n", CSVline)
+			} else { // by rfc4180 CSV header is optional
+				total_count--
+			}
 			continue
 		}
 
@@ -164,27 +168,50 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 		price, _ := strconv.ParseFloat(match[4], 64)
 		create_date := match[5]
 
-		if _, err := dbPG.Exec(context.Background(), SQLInsertCVS, id, name, category, price, create_date); err != nil {
+		if res, err := dbPG.Exec(context.Background(), SQLInsertCVS, id, name, category, price, create_date); err != nil {
+			if res.RowsAffected() == 0 {
+				duplicates_count++
+			}
 			log.Println("PG insert CSV line failed:", err)
 			continue
 		}
 	}
-	var json string
-	if err := dbPG.QueryRow(context.Background(), SQLSelectJSON).Scan(&json); err != nil {
+
+	/*
+		var json string
+		if err := dbPG.QueryRow(context.Background(), SQLSelectJSON, total_count, duplicates_count).Scan(&json); err != nil {
+	*/
+	var total_items, total_categories, total_price int
+	if err := dbPG.QueryRow(context.Background(), `SELECT total_items,total_categories,total_price FROM v_total`).Scan(&total_items, &total_categories, &total_price); err != nil {
 		log.Println("PG select JSON failed:", err)
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return
 	}
 
+	jsonRes, err := json.Marshal(
+		struct {
+			_total_count      int `json:"total_count"`
+			_duplicates_count int `json:"duplicates_count"`
+			_total_items      int `json:"total_items"`
+			_total_categories int `json:"total_categories"`
+			_total_price      int `json:"total_price"`
+		}{
+			total_count,
+			duplicates_count,
+			total_items,
+			total_categories,
+			total_price,
+		},
+	)
+
 	w.Header().Set("Content-Type", "application/json")
-	w.Write([]byte(json))
+	w.Write([]byte(jsonRes))
 }
 
 // GET /api/v0/prices
 func HandleGET(w http.ResponseWriter, r *http.Request) {
 	log.Println("HandleGET remote IP:", r.RemoteAddr)
 
-	// Сжатие данных
 	buff := new(bytes.Buffer)
 	zipWriter := zip.NewWriter(buff)
 	zipIOWriter, err := zipWriter.Create("data.csv")
@@ -202,6 +229,7 @@ func HandleGET(w http.ResponseWriter, r *http.Request) {
 	}
 	defer conn.Release()
 
+	// получаем CSV-файл из PostgreSQL максимально эффективным способом
 	res, err := conn.Conn().PgConn().CopyTo(context.Background(), zipIOWriter, `COPY prices TO STDOUT DELIMITER ',' CSV HEADER`)
 	if err != nil {
 		log.Println("CopyTo failed:", err)
@@ -210,7 +238,6 @@ func HandleGET(w http.ResponseWriter, r *http.Request) {
 	}
 	log.Printf("PostgreSQL exported %d rows to CSV\n", res.RowsAffected())
 
-	// Запись данных в архив
 	if err := zipWriter.Close(); err != nil {
 		log.Println("zipWriter.Close failed:", err)
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
