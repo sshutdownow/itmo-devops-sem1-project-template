@@ -21,7 +21,7 @@ import (
 
 const (
 	DefaultZipFileName = "/wwwroot/response.zip"
-	SQLInsertCVS       = `insert into prices(id,name,category,price,create_date) values ($1, $2, $3, $4, $5) on conflict (id) do nothing returning 1`
+	SQLInsertCVS       = `insert into prices(id,name,category,price,create_date) values ($1, $2, $3, $4, $5) on conflict (id) do nothing`
 	SQLSelectJSON      = `SELECT row_to_json(j) as JSONResponse FROM (SELECT total_items,total_categories,total_price FROM v_total) j`
 	SQLSelectRES       = `SELECT total_items,total_categories,total_price FROM v_total`
 )
@@ -190,11 +190,11 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 
 	jsonRes, err := json.Marshal(
 		struct {
-			_total_count      int `json:"total_count"`
-			_duplicates_count int `json:"duplicates_count"`
-			_total_items      int `json:"total_items"`
-			_total_categories int `json:"total_categories"`
-			_total_price      int `json:"total_price"`
+			total_count      int `json:"total_count"`
+			duplicates_count int `json:"duplicates_count"`
+			total_items      int `json:"total_items"`
+			total_categories int `json:"total_categories"`
+			total_price      int `json:"total_price"`
 		}{
 			total_count,
 			duplicates_count,
@@ -203,6 +203,11 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 			total_price,
 		},
 	)
+	if err != nil {
+		log.Println("json.Marshal failed:", err)
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		return
+	}
 
 	w.Header().Set("Content-Type", "application/json")
 	w.Write([]byte(jsonRes))
