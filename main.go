@@ -21,7 +21,7 @@ import (
 
 const (
 	DefaultZipFileName = "/wwwroot/response.zip"
-	SQLInsertCVS       = `insert into prices(id,name,category,price,create_date) values ($1, $2, $3, $4, $5) on conflict (id) do nothing`
+	SQLInsertCVS       = `insert into prices(id,name,category,price,create_date) values ($1, $2, $3, $4, $5) on conflict (id) do nothing returning 1`
 	SQLSelectJSON      = `SELECT row_to_json(j) as JSONResponse FROM (SELECT total_items,total_categories,total_price FROM v_total) j`
 	SQLSelectRES       = `SELECT total_items,total_categories,total_price FROM v_total`
 )
@@ -177,10 +177,6 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	/*
-		var json string
-		if err := dbPG.QueryRow(context.Background(), SQLSelectJSON, total_count, duplicates_count).Scan(&json); err != nil {
-	*/
 	var total_items, total_categories, total_price int
 	if err := dbPG.QueryRow(context.Background(), `SELECT total_items,total_categories,total_price FROM v_total`).Scan(&total_items, &total_categories, &total_price); err != nil {
 		log.Println("PG select JSON failed:", err)
