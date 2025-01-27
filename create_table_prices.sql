@@ -2,8 +2,8 @@
 
 CREATE TABLE IF NOT EXISTS prices (
 	id bigint NOT NULL,
-	"name" varchar(255) NOT NULL,
-	category varchar(255) NOT NULL,
+	"name" varchar(255) NOT NULL CHECK ("name" <> ''),
+	category varchar(255) NOT NULL CHECK (category <> ''),
 	price numeric(8, 2) NOT NULL CHECK (price >= 0.00),
 	create_date date NOT NULL,
 	CONSTRAINT id_pk PRIMARY KEY (id)
