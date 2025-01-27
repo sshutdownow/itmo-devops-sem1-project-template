@@ -149,7 +149,7 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	reCSVline := regexp.MustCompile(`^(\d+),(.*),(.*),(\d+\.?\d{0,2}),(\d{4}-\d{2}-\d{2})$`)
+	reCSVline := regexp.MustCompile(`^(\d+),(\w+),(\w+),(\d+\.?\d{0,2}),(\d{4}-\d{2}-\d{2})$`)
 	CSVLines := strings.FieldsFunc(string(csvBuf), func(c rune) bool { return c == '\n' })
 	total_count, duplicates_count := len(CSVLines), 0
 	for i, CSVline := range CSVLines {
