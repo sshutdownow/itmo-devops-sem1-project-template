@@ -168,10 +168,8 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 		price, _ := strconv.ParseFloat(match[4], 64)
 		create_date := match[5]
 
-		if res, err := dbPG.Exec(context.Background(), SQLInsertCVS, id, name, category, price, create_date); err != nil {
-			if res.RowsAffected() == 0 {
-				duplicates_count++
-			}
+		if _, err := dbPG.Exec(context.Background(), SQLInsertCVS, id, name, category, price, create_date); err != nil {
+			duplicates_count++
 			log.Println("PG insert CSV line failed:", err)
 			continue
 		}
@@ -179,7 +177,7 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 
 	var total_items, total_categories, total_price int
 	if err := dbPG.QueryRow(context.Background(), `SELECT total_items,total_categories,total_price FROM v_total`).Scan(&total_items, &total_categories, &total_price); err != nil {
-		log.Println("PG select JSON failed:", err)
+		log.Println("PG select totals failed:", err)
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return
 	}
