@@ -5,6 +5,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
+	"database/sql"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -150,7 +151,7 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 
 	reCSVline := regexp.MustCompile(`^(\d+),(.*),(.*),(\d+\.?\d{0,2}),(\d{4}-\d{2}-\d{2})$`)
 	CSVLines := strings.FieldsFunc(string(csvBuf), func(c rune) bool { return c == '\n' })
-	var total_count, duplicates_count = len(CSVLines), 0
+	total_count, duplicates_count := len(CSVLines), 0
 	for i, CSVline := range CSVLines {
 		match := reCSVline.FindStringSubmatch(CSVline)
 		if reCSVline.NumSubexp()+1 != len(match) { // match[0] - вся строка целиком
@@ -168,8 +169,10 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 		price, _ := strconv.ParseFloat(match[4], 64)
 		create_date := match[5]
 
-		if _, err := dbPG.Exec(context.Background(), SQLInsertCVS, id, name, category, price, create_date); err != nil {
-			duplicates_count++
+		if err := dbPG.QueryRow(context.Background(), SQLInsertCVS, id, name, category, price, create_date).Scan(&id); err != nil {
+			if err == sql.ErrNoRows {
+				duplicates_count++
+			}
 			log.Println("PG insert CSV line failed:", err)
 			continue
 		}
