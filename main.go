@@ -249,7 +249,7 @@ func HandleGET(w http.ResponseWriter, r *http.Request) {
 	dateEnd, _ = conn.Conn().PgConn().EscapeString(dateEnd)
 	// получаем CSV-файл из PostgreSQL максимально эффективным способом
 	res, err := conn.Conn().PgConn().CopyTo(context.Background(), zipIOWriter, //`COPY prices TO STDOUT DELIMITER ',' CSV HEADER`)
-		fmt.Sprintf("COPY (SELECT * FROM prices WHERE %f >= price AND price <= %f AND '%s'::date >= create_date AND create_date <= '%s'::date) TO STDOUT DELIMITER ',' CSV HEADER",
+		fmt.Sprintf("COPY (SELECT * FROM prices WHERE %f <= price AND price <= %f AND '%s'::date <= create_date AND create_date <= '%s'::date) TO STDOUT DELIMITER ',' CSV HEADER",
 			priceMin, priceMax, dateStart, dateEnd))
 	if err != nil {
 		log.Println("CopyTo failed:", err)
