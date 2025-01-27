@@ -190,11 +190,11 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 
 	jsonRes, err := json.Marshal(
 		struct {
-			total_count      int `json:"total_count"`
-			duplicates_count int `json:"duplicates_count"`
-			total_items      int `json:"total_items"`
-			total_categories int `json:"total_categories"`
-			total_price      int `json:"total_price"`
+			TotalCount      int `json:"total_count"`
+			DuplicatesCount int `json:"duplicates_count"`
+			TotalItems      int `json:"total_items"`
+			TotalCategories int `json:"total_categories"`
+			TotalPrice      int `json:"total_price"`
 		}{
 			total_count,
 			duplicates_count,
