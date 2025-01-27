@@ -5,7 +5,6 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
-	"database/sql"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -17,6 +16,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -170,7 +170,7 @@ func HandlePOST(w http.ResponseWriter, r *http.Request) {
 		create_date := match[5]
 
 		if err := dbPG.QueryRow(context.Background(), SQLInsertCVS, id, name, category, price, create_date).Scan(&id); err != nil {
-			if err == sql.ErrNoRows {
+			if err == pgx.ErrNoRows {
 				duplicates_count++
 			}
 			log.Println("PG insert CSV line failed:", err)
