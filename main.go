@@ -293,15 +293,13 @@ func handleGET(w http.ResponseWriter, r *http.Request) {
 	defer conn.Release()
 
 	// проверяем можем ли мы использовать последний response.zip
-	strSQL, isHardLevel := generateRequestPGCopyTo(r.URL)
+	strSQLCopy, isHardLevel := generateRequestPGCopyTo(r.URL)
 	if !isHardLevel {
 		var isValid bool
 		if err := dbPG.QueryRow(context.Background(), `SELECT is_valid FROM v_price_cachefile`).Scan(&isValid); err != nil {
 			log.Println("PG select is_valid failed:", err)
 		} else if isValid {
-			w.Header().Set("Content-Type", "application/zip")
-			w.Header().Set("Content-Disposition", "attachment; filename='response.zip'")
-			http.ServeFile(w, r, DefaultZipFileName)
+			sendCachedZipFile(w, r)
 			return
 		}
 	}
@@ -316,7 +314,7 @@ func handleGET(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// получаем CSV-файл из PostgreSQL максимально эффективным способом (COPY)
-	res, err := conn.Conn().PgConn().CopyTo(context.Background(), zipIOWriter, strSQL)
+	res, err := conn.Conn().PgConn().CopyTo(context.Background(), zipIOWriter, strSQLCopy)
 	if err != nil {
 		log.Println("CopyTo failed:", err)
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
@@ -338,13 +336,17 @@ func handleGET(w http.ResponseWriter, r *http.Request) {
 		if err := dbPG.QueryRow(context.Background(), `INSERT INTO price_cachefile(is_valid,op) VALUES (true,'CACHE')`); err != nil {
 			log.Println("PG set is_valid failed:", err)
 		}
-		w.Header().Set("Content-Type", "application/zip")
-		w.Header().Set("Content-Disposition", "attachment; filename='response.zip'")
-		http.ServeFile(w, r, DefaultZipFileName)
+		sendCachedZipFile(w, r)
 		return
 	}
 
 	w.Header().Set("Content-Type", "application/zip")
 	w.Header().Set("Content-Disposition", "attachment; filename='response_hard.zip'")
 	w.Write(buff.Bytes())
+}
+
+func sendCachedZipFile(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/zip")
+	w.Header().Set("Content-Disposition", "attachment; filename='response.zip'")
+	http.ServeFile(w, r, DefaultZipFileName)
 }
