@@ -107,6 +107,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -118,10 +119,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"project_sem/internal/csv"
+	"encoding/csv"
 	"project_sem/internal/extract"
 )
 
@@ -223,37 +223,84 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 	}
 
 	total_count, total_items, duplicates_count := len(wholeCSV), 0, 0
-
-	for _, match := range wholeCSV {
-		id, err := strconv.ParseUint(match[0], 10, 64)
-		if err != nil {
-			continue
+	cleanCSV := make([][]string, len(wholeCSV))
+	for i, line := range wholeCSV {
+		if err = checkCSVLine(line); err == nil {
+			cleanCSV = append(cleanCSV, wholeCSV[i])
 		}
-		if len(match[1]) == 0 && len(match[2]) == 0 {
-			continue
-		}
-		name := match[1]
-		category := match[2]
-		price, err := strconv.ParseFloat(match[3], 64)
-		if err != nil || price < 0 {
-			continue
-		}
-		if _, err = time.Parse("2006-01-02", match[4]); err != nil {
-			continue
-		}
-		create_date := match[4]
-
-		if err := dbPG.QueryRow(context.Background(),
-			`insert into prices(name,category,price,create_date) values ($1, $2, $3, $4) on conflict do nothing returning 1`,
-			name, category, price, create_date).Scan(&id); err != nil {
-			if err == pgx.ErrNoRows {
-				duplicates_count++
-			}
-			log.Println("PG insert CSV line failed:", err)
-			continue
-		}
-		total_items++
 	}
+	/*
+		for i, line := range cleanCSV {
+			id, err := strconv.ParseUint(match[0], 10, 64)
+			if err != nil {
+				continue
+			}
+			if len(match[1]) == 0 && len(match[2]) == 0 {
+				continue
+			}
+			name := match[1]
+			category := match[2]
+			price, err := strconv.ParseFloat(match[3], 64)
+			if err != nil || price < 0 {
+				continue
+			}
+			if _, err = time.Parse("2006-01-02", match[4]); err != nil {
+				continue
+			}
+			create_date := match[4]
+
+			id, err := strconv.ParseUint(match[0], 10, 64)
+			if err != nil {
+				continue
+			}
+			if len(match[1]) == 0 && len(match[2]) == 0 {
+				continue
+			}
+			name := match[1]
+			category := match[2]
+			price, err := strconv.ParseFloat(match[3], 64)
+			if err != nil || price < 0 {
+				continue
+			}
+			if _, err = time.Parse("2006-01-02", match[4]); err != nil {
+				continue
+			}
+			create_date := match[4]
+
+			if err := dbPG.QueryRow(context.Background(),
+				`insert into prices(name,category,price,create_date) values ($1, $2, $3, $4) on conflict do nothing returning 1`,
+				name, category, price, create_date).Scan(&id); err != nil {
+				if err == pgx.ErrNoRows {
+					duplicates_count++
+				}
+				log.Println("PG insert CSV line failed:", err)
+				continue
+			}
+			total_items++
+		}
+	*/
+
+	conn, err := dbPG.Acquire(context.Background())
+	if err != nil {
+		log.Println("Error acquiring a connection from the pool:", err)
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		return
+	}
+	defer conn.Release()
+
+	wCSV := csv.NewWriter(buf)
+	wCSV.WriteAll(cleanCSV)
+	wCSV.Flush()
+
+	// импортируем CSV-файл на сервер PostgreSQL максимально эффективным способом (COPY)
+	res, err := conn.Conn().PgConn().CopyFrom(context.Background(), bytes.NewReader(buf.Bytes()), `COPY prices(name,category,price,create_date) FROM STDIN DELIMITER ',' CSV ON_ERROR ignore`)
+	if err != nil {
+		log.Println("CopyFrom failed:", err)
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		return
+	}
+	log.Printf("PostgreSQL imported %d rows from CSV\n", res.RowsAffected())
+	total_items = int(res.RowsAffected())
 
 	var total_categories, total_price int
 	if err := dbPG.QueryRow(context.Background(), `SELECT total_categories,total_price FROM v_total`).Scan(&total_categories, &total_price); err != nil {
@@ -389,4 +436,31 @@ func generateRequestPGCopyTo(getRequest *url.URL) (string, bool) {
 	}
 	// простой и продвинутый
 	return `COPY prices TO STDOUT DELIMITER ',' CSV HEADER`, false
+}
+
+func checkCSVLine(line []string) error {
+	if len(line) != 5 {
+		return errors.New("wrong number of the columns")
+	}
+
+	if _, err := strconv.ParseUint(line[0], 10, 64); err != nil {
+		return err
+	}
+
+	if len(line[1]) == 0 && len(line[2]) == 0 {
+		return errors.New("empty line")
+	}
+
+	price, err := strconv.ParseFloat(line[3], 64)
+	if err != nil {
+		return err
+	}
+	if price < 0 {
+		return errors.New("negative price")
+	}
+
+	if _, err = time.Parse("2006-01-02", line[4]); err != nil {
+		return err
+	}
+	return nil
 }
