@@ -249,7 +249,7 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 		total_items++
 	}
 
-	var total_items, total_categories, total_price int
+	var total_categories, total_price int
 	if err := dbPG.QueryRow(context.Background(), `SELECT total_categories,total_price FROM v_total`).Scan(&total_categories, &total_price); err != nil {
 		log.Println("PG select totals failed:", err)
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
