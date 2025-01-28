@@ -111,7 +111,9 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"math"
 	"net/http"
+	"net/url"
 	"os"
 	"strconv"
 	"time"
@@ -125,7 +127,6 @@ import (
 
 const (
 	DefaultZipFileName = "/wwwroot/response.zip"
-	SQLInsertCVS       = `insert into prices(name,category,price,create_date) values ($1, $2, $3, $4) on conflict do nothing returning 1`
 )
 
 var (
@@ -242,7 +243,9 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 		}
 		create_date := match[4]
 
-		if err := dbPG.QueryRow(context.Background(), SQLInsertCVS, name, category, price, create_date).Scan(&id); err != nil {
+		if err := dbPG.QueryRow(context.Background(),
+			`insert into prices(name,category,price,create_date) values ($1, $2, $3, $4) on conflict do nothing returning 1`,
+			name, category, price, create_date).Scan(&id); err != nil {
 			if err == pgx.ErrNoRows {
 				duplicates_count++
 			}
@@ -353,4 +356,34 @@ func sendCachedZipFile(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/zip")
 	w.Header().Set("Content-Disposition", "attachment; filename='response.zip'")
 	http.ServeFile(w, r, DefaultZipFileName)
+}
+
+func generateRequestPGCopyTo(getRequest *url.URL) (string, bool) {
+	dateStart, dateEnd, strMin, strMax := getRequest.Query().Get("start"), getRequest.Query().Get("end"), getRequest.Query().Get("min"), getRequest.Query().Get("max")
+
+	if len(dateStart)+len(dateEnd)+len(strMin)+len(strMax) > 0 {
+		// HardLevel
+		var err error
+		var priceMin, priceMax float64
+		if _, err = time.Parse("2006-01-02", dateStart); err != nil {
+			dateStart = `1900-01-01`
+		}
+		if _, err = time.Parse("2006-01-02", dateEnd); err != nil {
+			dateEnd = `3000-01-01`
+		}
+		priceMin, err = strconv.ParseFloat(strMin, 64)
+		if err != nil || priceMin < 0 {
+			priceMin = 0
+		}
+		priceMax, err = strconv.ParseFloat(strMax, 64)
+		if err != nil || priceMax < 0 {
+			priceMax = math.MaxFloat64
+		}
+		return fmt.Sprintf(
+				"COPY (SELECT * FROM prices WHERE %f <= price AND price <= %f AND '%s'::date <= create_date AND create_date <= '%s'::date) TO STDOUT DELIMITER ',' CSV HEADER",
+				priceMin, priceMax, dateStart, dateEnd),
+			true
+	}
+	// простой и продвинутый
+	return `COPY prices TO STDOUT DELIMITER ',' CSV HEADER`, false
 }

@@ -15,14 +15,14 @@ func untar(buf *bytes.Buffer) ([]byte, error) {
 			if err == io.EOF { // no more files
 				return csvBuf, nil
 			}
-			return csvBuf, err
+			return nil, err
 		}
 		if tarHeader == nil || tarHeader.Typeflag == tar.TypeDir {
 			continue
 		}
 		if tarHeader.Typeflag == tar.TypeReg { // file
 			if csvBuf, err = io.ReadAll(tarReader); err != nil {
-				return csvBuf, err
+				return nil, err
 			}
 		}
 	}
