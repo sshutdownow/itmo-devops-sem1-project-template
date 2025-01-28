@@ -124,7 +124,7 @@ import (
 
 const (
 	DefaultZipFileName = "/wwwroot/response.zip"
-	SQLInsertCVS       = `insert into prices(name,category,price,create_date) values ($1, $2, $3, $4) on conflict (c_duplicate) do nothing returning 1`
+	SQLInsertCVS       = `insert into prices(name,category,price,create_date) values ($1, $2, $3, $4) on conflict do nothing returning 1`
 )
 
 var (
