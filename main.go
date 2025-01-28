@@ -337,7 +337,7 @@ func handleGET(w http.ResponseWriter, r *http.Request) {
 	if !isHardLevel {
 		if err := os.WriteFile(DefaultZipFileName, buff.Bytes(), 0600); err != nil {
 			log.Println("os.WriteFile failed:", err)
-			http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+			sendUncachedZipFile(w, buff) // из буфера
 			return
 		}
 		if err := dbPG.QueryRow(context.Background(), `INSERT INTO price_cachefile(is_valid,op) VALUES (true,'CACHE')`); err != nil {
@@ -346,7 +346,10 @@ func handleGET(w http.ResponseWriter, r *http.Request) {
 		sendCachedZipFile(w, r)
 		return
 	}
+	sendUncachedZipFile(w, buff)
+}
 
+func sendUncachedZipFile(w http.ResponseWriter, buff *bytes.Buffer) {
 	w.Header().Set("Content-Type", "application/zip")
 	w.Header().Set("Content-Disposition", "attachment; filename='response_hard.zip'")
 	w.Write(buff.Bytes())
