@@ -212,7 +212,7 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 
 	reCSVline := regexp.MustCompile(`^(\d+),(\w+),(\w+),(\d+\.?\d{0,2}),(\d{4}-\d{2}-\d{2})$`)
 	wholeCSV := strings.FieldsFunc(string(csvBuf), func(c rune) bool { return c == '\n' })
-	total_count, duplicates_count := len(wholeCSV), 0
+	total_count, total_items, duplicates_count := len(wholeCSV), 0, 0
 	for i, lineCSV := range wholeCSV {
 		match := reCSVline.FindStringSubmatch(lineCSV)
 		if reCSVline.NumSubexp()+1 != len(match) { // match[0] - вся строка целиком
@@ -246,6 +246,7 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 			log.Println("PG insert CSV line failed:", err)
 			continue
 		}
+		total_items++
 	}
 
 	var total_items, total_categories, total_price int
