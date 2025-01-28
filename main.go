@@ -299,7 +299,9 @@ func handleGET(w http.ResponseWriter, r *http.Request) {
 		if err := dbPG.QueryRow(context.Background(), `SELECT is_valid FROM v_price_cachefile`).Scan(&isValid); err != nil {
 			log.Println("PG select is_valid failed:", err)
 		} else if isValid {
-			responseCachedZIP(w, r)
+			w.Header().Set("Content-Type", "application/zip")
+			w.Header().Set("Content-Disposition", "attachment; filename='response.zip'")
+			http.ServeFile(w, r, DefaultZipFileName)
 			return
 		}
 	}
@@ -336,17 +338,13 @@ func handleGET(w http.ResponseWriter, r *http.Request) {
 		if err := dbPG.QueryRow(context.Background(), `INSERT INTO price_cachefile(is_valid,op) VALUES (true,'CACHE')`); err != nil {
 			log.Println("PG set is_valid failed:", err)
 		}
-		responseCachedZIP(w, r)
+		w.Header().Set("Content-Type", "application/zip")
+		w.Header().Set("Content-Disposition", "attachment; filename='response.zip'")
+		http.ServeFile(w, r, DefaultZipFileName)
 		return
 	}
 
 	w.Header().Set("Content-Type", "application/zip")
 	w.Header().Set("Content-Disposition", "attachment; filename='response_hard.zip'")
 	w.Write(buff.Bytes())
-}
-
-func responseCachedZIP(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/zip")
-	w.Header().Set("Content-Disposition", "attachment; filename='response.zip'")
-	http.ServeFile(w, r, DefaultZipFileName)
 }
