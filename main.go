@@ -113,13 +113,13 @@ import (
 	"log"
 	"net/http"
 	"os"
-	"regexp"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"project_sem/internal/csv"
 )
 
 const (
@@ -210,34 +210,34 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	reCSVline := regexp.MustCompile(`^(\d+),(\w+),(\w+),(\d+\.?\d{0,2}),(\d{4}-\d{2}-\d{2})$`)
-	wholeCSV := strings.FieldsFunc(string(csvBuf), func(c rune) bool { return c == '\n' })
-	total_count, total_items, duplicates_count := len(wholeCSV), 0, 0
-	for i, lineCSV := range wholeCSV {
-		match := reCSVline.FindStringSubmatch(lineCSV)
-		if reCSVline.NumSubexp()+1 != len(match) { // match[0] - вся строка целиком
-			if i > 0 {
-				log.Printf("parse by regexp failed, CSV line: '%s'\n", lineCSV)
-			} else { // by rfc4180 CSV header is optional
-				total_count--
-			}
-			continue
-		}
+	csvReader := csv.NewReader(bytes.NewReader(csvBuf))
+	csvReader.FieldsPerRecord = 0 // count num rows 1 record(header)
 
-		id, err := strconv.ParseUint(match[1], 10, 64)
+	wholeCSV, err := csvReader.ReadAll()
+	if err != nil {
+		log.Println("CSV parser failed:", err)
+	}
+
+	total_count, total_items, duplicates_count := len(wholeCSV), 0, 0
+
+	for _, match := range wholeCSV {
+		id, err := strconv.ParseUint(match[0], 10, 64)
 		if err != nil {
 			continue
 		}
-		name := match[2]
-		category := match[3]
-		price, err := strconv.ParseFloat(match[4], 64)
+		if len(match[1]) == 0 && len(match[2]) == 0 {
+			continue
+		}
+		name := match[1]
+		category := match[2]
+		price, err := strconv.ParseFloat(match[3], 64)
 		if err != nil {
 			continue
 		}
-		if _, err = time.Parse("2006-01-02", match[5]); err != nil {
+		if _, err = time.Parse("2006-01-02", match[4]); err != nil {
 			continue
 		}
-		create_date := match[5]
+		create_date := match[4]
 
 		if err := dbPG.QueryRow(context.Background(), SQLInsertCVS, name, category, price, create_date).Scan(&id); err != nil {
 			if err == pgx.ErrNoRows {
