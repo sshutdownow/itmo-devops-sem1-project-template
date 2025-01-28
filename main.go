@@ -120,6 +120,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"project_sem/internal/csv"
+	"project_sem/internal/extract"
 )
 
 const (
@@ -203,7 +204,7 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	csvBuf, err := extract(r.Form.Get("type"), buf)
+	csvBuf, err := extract.Extract(r.Form.Get("type"), buf)
 	if err != nil {
 		log.Println("extract POST file failed:", err)
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
@@ -216,6 +217,8 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 	wholeCSV, err := csvReader.ReadAll()
 	if err != nil {
 		log.Println("CSV parser failed:", err)
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		return
 	}
 
 	total_count, total_items, duplicates_count := len(wholeCSV), 0, 0

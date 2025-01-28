@@ -1,8 +1,8 @@
-package main
+package extract
 
 import "bytes"
 
-func extract(fileTye string, buf *bytes.Buffer) ([]byte, error) {
+func Extract(fileTye string, buf *bytes.Buffer) ([]byte, error) {
 	if fileTye == "tar" {
 		return untar(buf)
 	}
