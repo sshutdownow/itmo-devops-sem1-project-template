@@ -211,7 +211,7 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 	}
 
 	csvReader := csv.NewReader(bytes.NewReader(csvBuf))
-	csvReader.FieldsPerRecord = 0 // count num rows 1 record(header)
+	csvReader.FieldsPerRecord = 0 // count num rows on 1 record(header)
 
 	wholeCSV, err := csvReader.ReadAll()
 	if err != nil {
@@ -231,7 +231,7 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 		name := match[1]
 		category := match[2]
 		price, err := strconv.ParseFloat(match[3], 64)
-		if err != nil {
+		if err != nil || price < 0 {
 			continue
 		}
 		if _, err = time.Parse("2006-01-02", match[4]); err != nil {
