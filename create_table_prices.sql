@@ -4,7 +4,8 @@ CREATE TABLE IF NOT EXISTS prices (
 	"name" varchar(255) NOT NULL CHECK ("name" <> ''),
 	category varchar(255) NOT NULL CHECK (category <> ''),
 	price numeric(8, 2) NOT NULL CHECK (price >= 0.00),
-	create_date date NOT NULL
+	create_date date NOT NULL,
+	constraint c_duplicate UNIQUE ("name", category, price)
 );
 
 CREATE OR replace VIEW  v_total as
