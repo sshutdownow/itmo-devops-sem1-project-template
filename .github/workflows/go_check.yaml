@@ -51,7 +51,7 @@ jobs:
       run: go get .
     
     - name: Build
-      run: go build -o sem1d main.go
+      run: go build -o sem1d
     
     - name: Make scripts executable
       run: |

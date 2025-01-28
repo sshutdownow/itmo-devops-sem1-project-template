@@ -36,7 +36,7 @@ else
 fi
 
 echo -n "Компилируем приложение..."
-if go build -o sem1d main.go ; then
+if go build -o sem1d ; then
                 echo -e "${GREEN}✓ Готово${NC}"
 else
                 echo -e "${RED}✗ Ошибка${NC}"
