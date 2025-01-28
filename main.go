@@ -293,7 +293,7 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 	wCSV.Flush()
 
 	// импортируем CSV-файл на сервер PostgreSQL максимально эффективным способом (COPY)
-	res, err := conn.Conn().PgConn().CopyFrom(context.Background(), bytes.NewReader(buf.Bytes()), `COPY prices(name,category,price,create_date) FROM STDIN DELIMITER ',' CSV ON_ERROR 'ignore'`)
+	res, err := conn.Conn().PgConn().CopyFrom(context.Background(), bytes.NewReader(buf.Bytes()), `COPY prices (name,category,price,create_date) FROM STDIN WITH (FORMAT CSV DELIMITER ',' ON_ERROR 'ignore')`)
 	if err != nil {
 		log.Println("CopyFrom failed:", err)
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
