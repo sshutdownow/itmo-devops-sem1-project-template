@@ -233,7 +233,6 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 		}
 		if err = checkCSVLine(record); err == nil { // filter CSV
 			csvWriter.Write(record[1:]) // skip id
-			total_items++
 		}
 	}
 	csvWriter.Flush()
@@ -278,6 +277,7 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 		context.Background(),
 		strings.NewReader(buf.String()),
 		`COPY _temp_prices (name,category,price,create_date) FROM STDIN WITH (FORMAT CSV, HEADER, DELIMITER ',');--, ON_ERROR 'ignore')`)
+	// ON_ERROR 'ignore' поддерживается только с PG v17
 	if err != nil {
 		log.Println("CopyFrom failed:", err)
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
