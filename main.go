@@ -252,6 +252,7 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer tx.Rollback(context.Background())
+
 	res, err := tx.Exec(context.Background(),
 		`CREATE TEMPORARY TABLE _temp_prices
 		("name" varchar(255) NOT NULL, category varchar(255) NOT NULL, price numeric(8, 2) NOT NULL, create_date date NOT NULL)
@@ -261,16 +262,6 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return
 	}
-	res, err = tx.Exec(context.Background(), `DELETE FROM _temp_prices WHERE EXISTS
-		(SELECT 1 FROM prices WHERE
-			_temp_prices.name = prices.name AND prices.category = _temp_prices.category AND prices.price = _temp_prices.price)`)
-	if err != nil {
-		log.Println("DELETE FROM _temp_prices... failed:", err)
-		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
-		return
-	}
-	log.Printf("PostgreSQL deleted %d dup rows from TEMP table\n", res.RowsAffected())
-	duplicates_count := int(res.RowsAffected())
 
 	// импортируем CSV-файл на сервер PostgreSQL максимально эффективным способом (COPY)
 	res, err = tx.Conn().PgConn().CopyFrom(
@@ -284,6 +275,17 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	log.Printf("PostgreSQL imported %d rows from CSV\n", res.RowsAffected())
+
+	res, err = tx.Exec(context.Background(), `DELETE FROM _temp_prices WHERE EXISTS
+		(SELECT 1 FROM prices WHERE
+			_temp_prices.name = prices.name AND prices.category = _temp_prices.category AND prices.price = _temp_prices.price)`)
+	if err != nil {
+		log.Println("DELETE FROM _temp_prices... failed:", err)
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		return
+	}
+	log.Printf("PostgreSQL deleted %d dup rows from TEMP table\n", res.RowsAffected())
+	duplicates_count := int(res.RowsAffected())
 
 	res, err = tx.Exec(context.Background(), `INSERT INTO prices (name,category,price,create_date)
 											SELECT name,category,price,create_date FROM _temp_prices ON CONFLICT DO NOTHING`)
