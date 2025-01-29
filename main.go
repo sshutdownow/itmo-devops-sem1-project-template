@@ -217,25 +217,27 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 
 	pr, pw := io.Pipe()
 
-	csvReader := csv.NewReader(bytes.NewReader(csvBuf))
-	csvReader.FieldsPerRecord = 0 // count num rows on 1 record(header)
+	go func() {
+		csvReader := csv.NewReader(bytes.NewReader(csvBuf))
+		csvReader.FieldsPerRecord = 0 // count num rows on 1 record(header)
 
-	csvWriter := csv.NewWriter(pw)
-	for { // filter CSV
-		record, err := csvReader.Read()
-		if err == io.EOF {
-			break
+		csvWriter := csv.NewWriter(pw)
+		for { // filter CSV
+			record, err := csvReader.Read()
+			if err == io.EOF {
+				break
+			}
+			total_count++
+			if err != nil {
+				log.Println("Parse CSV failed:", err)
+				continue
+			}
+			if err = checkCSVLine(record); err == nil {
+				csvWriter.Write(record[1:])
+			}
 		}
-		total_count++
-		if err != nil {
-			log.Println("Parse CSV failed:", err)
-			continue
-		}
-		if err = checkCSVLine(record); err == nil {
-			csvWriter.Write(record[1:])
-		}
-	}
-	csvWriter.Flush()
+		csvWriter.Flush()
+	}()
 
 	conn, err := dbPG.Acquire(context.Background())
 	if err != nil {
