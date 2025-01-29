@@ -237,7 +237,7 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		if err = checkCSVLine(record); err == nil {
-			batch.Queue(`insert into prices (name,category,price,create_date) values ($1,$2,$3,$4)`, record[1], record[2], record[3], record[4])
+			batch.Queue(`insert into prices (name,category,price,create_date) values ($1,$2,$3,$4) on conflict do nothing returning 1`, record[1], record[2], record[3], record[4])
 		}
 	}
 
