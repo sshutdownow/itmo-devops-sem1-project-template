@@ -216,17 +216,11 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 
 	total_count, total_items, duplicates_count := 0, 0, 0
 
-	ctx := context.Background()
-	tx, err := dbPG.Begin(ctx)
-	if err != nil {
-		panic(err)
-	}
-
-	batch := &pgx.Batch{}
-
 	csvReader := csv.NewReader(bytes.NewReader(csvBuf))
 	csvReader.FieldsPerRecord = 0 // count num rows on 1 record(header)
-	for {                         // filter CSV
+	batch := &pgx.Batch{}
+
+	for {
 		record, err := csvReader.Read()
 		if err == io.EOF {
 			break
@@ -236,20 +230,26 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 			log.Println("Parse CSV failed:", err)
 			continue
 		}
-		if err = checkCSVLine(record); err == nil {
+		if err = checkCSVLine(record); err == nil { // filter CSV
 			batch.Queue(`insert into prices (name,category,price,create_date) values ($1,$2,$3,$4) on conflict do nothing returning 1`, record[1], record[2], record[3], record[4])
 		}
 	}
 
+	ctx := context.Background()
+	tx, err := dbPG.Begin(ctx)
+	if err != nil {
+		panic(err)
+	}
+
 	// Send the queries to db
 	batchResults := tx.SendBatch(ctx, batch)
-    
+
 	var qerr error
-    for  qerr == nil {
+	for qerr == nil {
 		var rows pgx.Rows
-        rows, qerr = batchResults.Query()
-        rows.Close()
-    }
+		rows, qerr = batchResults.Query()
+		rows.Close()
+	}
 	tx.Commit(ctx)
 
 	var total_categories, total_price int
