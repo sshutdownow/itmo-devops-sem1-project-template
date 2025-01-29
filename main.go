@@ -212,73 +212,29 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	total_count, total_items, duplicates_count := 0, 0, 0
+
+	pr, pw := io.Pipe()
+
 	csvReader := csv.NewReader(bytes.NewReader(csvBuf))
 	csvReader.FieldsPerRecord = 0 // count num rows on 1 record(header)
 
-	wholeCSV, err := csvReader.ReadAll()
-	if err != nil {
-		log.Println("CSV parser failed:", err)
-		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
-		return
-	}
+	csvWriter := csv.NewWriter(pw)
+	for { // filter CSV
+		record, err := csvReader.Read()
+		if err == io.EOF {
+			break
+		}
+		total_count++
+		if err != nil {
+			log.Println("Parse CSV failed:", err)
+			continue
+		}
 
-	total_count, total_items, duplicates_count := len(wholeCSV), 0, 0
-	cleanCSV := make([][]string, len(wholeCSV))
-	for i, line := range wholeCSV {
-		if err = checkCSVLine(line); err == nil {
-			cleanCSV = append(cleanCSV, wholeCSV[i])
+		if err = checkCSVLine(record); err == nil {
+			csvWriter.Write(record[1:])
 		}
 	}
-	/*
-		for i, line := range cleanCSV {
-			id, err := strconv.ParseUint(match[0], 10, 64)
-			if err != nil {
-				continue
-			}
-			if len(match[1]) == 0 && len(match[2]) == 0 {
-				continue
-			}
-			name := match[1]
-			category := match[2]
-			price, err := strconv.ParseFloat(match[3], 64)
-			if err != nil || price < 0 {
-				continue
-			}
-			if _, err = time.Parse("2006-01-02", match[4]); err != nil {
-				continue
-			}
-			create_date := match[4]
-
-			id, err := strconv.ParseUint(match[0], 10, 64)
-			if err != nil {
-				continue
-			}
-			if len(match[1]) == 0 && len(match[2]) == 0 {
-				continue
-			}
-			name := match[1]
-			category := match[2]
-			price, err := strconv.ParseFloat(match[3], 64)
-			if err != nil || price < 0 {
-				continue
-			}
-			if _, err = time.Parse("2006-01-02", match[4]); err != nil {
-				continue
-			}
-			create_date := match[4]
-
-			if err := dbPG.QueryRow(context.Background(),
-				`insert into prices(name,category,price,create_date) values ($1, $2, $3, $4) on conflict do nothing returning 1`,
-				name, category, price, create_date).Scan(&id); err != nil {
-				if err == pgx.ErrNoRows {
-					duplicates_count++
-				}
-				log.Println("PG insert CSV line failed:", err)
-				continue
-			}
-			total_items++
-		}
-	*/
 
 	conn, err := dbPG.Acquire(context.Background())
 	if err != nil {
@@ -288,12 +244,8 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 	}
 	defer conn.Release()
 
-	wCSV := csv.NewWriter(buf)
-	wCSV.WriteAll(cleanCSV)
-	wCSV.Flush()
-
 	// импортируем CSV-файл на сервер PostgreSQL максимально эффективным способом (COPY)
-	res, err := conn.Conn().PgConn().CopyFrom(context.Background(), bytes.NewReader(csvBuf), `COPY prices (id,name,category,price,create_date) FROM STDIN WITH (FORMAT CSV, HEADER, DELIMITER ',', ON_ERROR 'ignore')`)
+	res, err := conn.Conn().PgConn().CopyFrom(context.Background(), pr, `COPY prices (name,category,price,create_date) FROM STDIN WITH (FORMAT CSV, HEADER, DELIMITER ',', ON_ERROR 'ignore')`)
 	if err != nil {
 		log.Println("CopyFrom failed:", err)
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
