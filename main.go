@@ -251,11 +251,10 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 	res, err := conn.Conn().PgConn().CopyFrom(
 		context.Background(),
 		strings.NewReader(buf.String()),
-		`BEGIN
-			CREATE TEMPORARY TABLE _temp_prices (LIKE prices INCLUDING ALL) ON COMMIT DROP;
-			COPY prices (name,category,price,create_date) FROM STDIN WITH (FORMAT CSV, HEADER, DELIMITER ',', ON_ERROR 'ignore');
-			INSERT INTO prices (name,category,price,create_date) SELECT (name,category,price,create_date) FROM _temp_prices ON CONFLICT DO NOTHING;
-		COMMIT`)
+		`CREATE TEMPORARY TABLE _temp_prices (LIKE prices INCLUDING ALL);-- ON COMMIT DROP;
+		COPY prices (name,category,price,create_date) FROM STDIN WITH (FORMAT CSV, HEADER, DELIMITER ',', ON_ERROR 'ignore');
+		INSERT INTO prices (name,category,price,create_date) SELECT name,category,price,create_date FROM _temp_prices ON CONFLICT DO NOTHING;
+		DROP TABLE IF EXISTS _temp_prices;`)
 	if err != nil {
 		log.Println("CopyFrom failed:", err)
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
