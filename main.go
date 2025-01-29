@@ -213,8 +213,6 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	total_count, total_items := 0, 0
-
 	csvReader := csv.NewReader(bytes.NewReader(csvBuf))
 	csvReader.FieldsPerRecord = 0 // count num rows on 1 record(header)
 
@@ -222,6 +220,7 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 	csvWriter := csv.NewWriter(buf)
 	csvWriter.Write([]string{"name", "category", "price", "create_date"})
 
+	total_count := 0
 	for {
 		record, err := csvReader.Read()
 		if err == io.EOF {
@@ -272,10 +271,10 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	log.Printf("PostgreSQL deleted %d dup rows from TEMP table\n", res.RowsAffected())
-	duplicates_count = int(res.RowsAffected())
+	duplicates_count := int(res.RowsAffected())
 
 	// импортируем CSV-файл на сервер PostgreSQL максимально эффективным способом (COPY)
-	res, err = conn.Conn().PgConn().CopyFrom(
+	res, err = tx.Conn().PgConn().CopyFrom(
 		context.Background(),
 		strings.NewReader(buf.String()),
 		`COPY _temp_prices (name,category,price,create_date) FROM STDIN WITH (FORMAT CSV, HEADER, DELIMITER ',');--, ON_ERROR 'ignore')`)
@@ -294,10 +293,10 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	log.Printf("PostgreSQL copied %d rows from TMP to prices\n", res.RowsAffected())
-	total_items = int(res.RowsAffected())
+	total_items := int(res.RowsAffected())
 
 	var total_categories, total_price int
-	if err := dbPG.QueryRow(context.Background(), `SELECT total_categories,total_price FROM v_total`).Scan(&total_categories, &total_price); err != nil {
+	if err := tx.QueryRow(context.Background(), `SELECT total_categories,total_price FROM v_total`).Scan(&total_categories, &total_price); err != nil {
 		log.Println("PG select totals failed:", err)
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return
