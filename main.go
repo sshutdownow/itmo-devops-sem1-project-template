@@ -107,7 +107,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -367,7 +366,7 @@ func handleGET(w http.ResponseWriter, r *http.Request) {
 			sendUncachedZipFile(w, buff) // из буфера
 			return
 		}
-		if err := dbPG.QueryRow(context.Background(), `INSERT INTO price_cachefile(is_valid,op) VALUES (true,'CACHE')`); err != nil {
+		if _, err := dbPG.Exec(context.Background(), `INSERT INTO price_cachefile(is_valid,op) VALUES (true,'CACHE')`); err != nil {
 			log.Println("PG set is_valid failed:", err)
 		}
 		sendCachedZipFile(w, r)
@@ -416,33 +415,4 @@ func generateRequestPGCopyTo(getRequest *url.URL) (string, bool) {
 	}
 	// простой и продвинутый
 	return `COPY prices TO STDOUT DELIMITER ',' CSV HEADER`, false
-}
-
-func checkCSVLine(line []string) error {
-	if len(line) != 5 {
-		return errors.New("wrong number of the columns")
-	}
-
-	if _, err := strconv.ParseUint(line[0], 10, 64); err != nil {
-		return err
-	}
-
-	if len(strings.TrimSpace(line[1])) == 0 || len(strings.TrimSpace(line[2])) == 0 {
-		return errors.New("empty line")
-	}
-	if strings.EqualFold(line[1], "null") || strings.EqualFold(line[2], "null") {
-		return errors.New("NULL line")
-	}
-	price, err := strconv.ParseFloat(line[3], 64)
-	if err != nil {
-		return err
-	}
-	if price < 0 {
-		return errors.New("negative price")
-	}
-
-	if _, err := time.Parse("2006-01-02", line[4]); err != nil {
-		return err
-	}
-	return nil
 }
