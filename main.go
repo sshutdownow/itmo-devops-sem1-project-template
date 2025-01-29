@@ -251,7 +251,7 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 	res, err := conn.Conn().PgConn().CopyFrom(
 		context.Background(),
 		strings.NewReader(buf.String()),
-		`BEGIN;
+		`BEGIN
 			CREATE TEMPORARY TABLE _temp_prices (LIKE prices INCLUDING ALL) ON COMMIT DROP;
 			COPY prices (name,category,price,create_date) FROM STDIN WITH (FORMAT CSV, HEADER, DELIMITER ',', ON_ERROR 'ignore');
 			INSERT INTO prices (name,category,price,create_date) SELECT (name,category,price,create_date) FROM _temp_prices ON CONFLICT DO NOTHING;
