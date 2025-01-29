@@ -404,7 +404,7 @@ func checkCSVLine(line []string) error {
 	if len(line[1]) == 0 && len(line[2]) == 0 {
 		return errors.New("empty line")
 	}
-	if strings.EqualFold(line[1], `null`) || strings.EqualFold(line[2], `null`) {
+	if strings.EqualFold(line[1], "null") || strings.EqualFold(line[2], "null") {
 		return errors.New("NULL line")
 	}
 	price, err := strconv.ParseFloat(line[3], 64)
@@ -415,7 +415,7 @@ func checkCSVLine(line []string) error {
 		return errors.New("negative price")
 	}
 
-	if _, err = time.Parse("2006-01-02", line[4]); err != nil {
+	if _, err := time.Parse("2006-01-02", line[4]); err != nil {
 		return err
 	}
 	return nil
