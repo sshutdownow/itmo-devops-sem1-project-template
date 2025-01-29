@@ -252,15 +252,15 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 		context.Background(),
 		strings.NewReader(buf.String()),
 		`BEGIN;
-			CREATE TEMPORARY TABLE _temp_prices (LIKE prices INCLUDING DEFAULTS) ON COMMIT DROP;
+			CREATE TEMPORARY TABLE _temp_prices (LIKE prices INCLUDING ALL) ON COMMIT DROP;
 			COPY prices (name,category,price,create_date) FROM STDIN WITH (FORMAT CSV, HEADER, DELIMITER ',', ON_ERROR 'ignore');
-			INSERT INTO prices (name,category,price,create_date) SELECT name,category,price,create_date FROM _temp_prices ON CONFLICT DO NOTHING;
 			DELETE 
 			FROM _temp_prices
 			WHERE  EXISTS (
 				select 1
 				from prices 
 				WHERE _temp_prices.name = prices.name AND prices.category = _temp_prices.category AND prices.price = _temp_prices.price);
+			INSERT INTO prices (name,category,price,create_date) SELECT name,category,price,create_date FROM _temp_prices ON CONFLICT DO NOTHING;
 		COMMIT;
 		-- DROP TABLE IF EXISTS _temp_prices;`)
 	if err != nil {
