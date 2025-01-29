@@ -122,8 +122,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"encoding/csv"
 	"project_sem/internal/extract"
+	"project_sem/internal/mycsv"
 )
 
 const (
@@ -213,29 +213,8 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	csvReader := csv.NewReader(bytes.NewReader(csvBuf))
-	csvReader.FieldsPerRecord = 0 // count num rows on 1 record(header)
-
 	buf.Reset()
-	csvWriter := csv.NewWriter(buf)
-	csvWriter.Write([]string{"name", "category", "price", "create_date"})
-
-	total_count := 0
-	for {
-		record, err := csvReader.Read()
-		if err == io.EOF {
-			break
-		}
-		total_count++
-		if err != nil {
-			log.Println("Parse CSV failed:", err)
-			continue
-		}
-		if err = checkCSVLine(record); err == nil { // filter CSV
-			csvWriter.Write(record[1:]) // skip id
-		}
-	}
-	csvWriter.Flush()
+	total_count := mycsv.FilterCSV(csvBuf, buf)
 
 	conn, err := dbPG.Acquire(context.Background())
 	if err != nil {
@@ -253,7 +232,7 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 	}
 	defer tx.Rollback(context.Background())
 
-	res, err := tx.Exec(context.Background(),
+	_, err = tx.Exec(context.Background(),
 		`CREATE TEMPORARY TABLE _temp_prices
 		("name" varchar(255) NOT NULL, category varchar(255) NOT NULL, price numeric(8, 2) NOT NULL, create_date date NOT NULL)
 		ON COMMIT DROP`)
@@ -262,9 +241,8 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return
 	}
-
 	// импортируем CSV-файл на сервер PostgreSQL максимально эффективным способом (COPY)
-	res, err = tx.Conn().PgConn().CopyFrom(
+	res, err := tx.Conn().PgConn().CopyFrom(
 		context.Background(),
 		strings.NewReader(buf.String()),
 		`COPY _temp_prices (name,category,price,create_date) FROM STDIN WITH (FORMAT CSV, HEADER, DELIMITER ',');--, ON_ERROR 'ignore')`)
@@ -307,8 +285,8 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 	err = tx.Commit(context.Background())
 	if err != nil {
 		log.Println("COMMIT failed:", err)
-		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
-		return
+		//	http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		//	return
 	}
 
 	jsonRes, err := json.Marshal(
