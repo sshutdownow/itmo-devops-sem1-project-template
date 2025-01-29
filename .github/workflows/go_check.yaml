@@ -13,7 +13,7 @@ jobs:
 
     services:
       postgres:
-        image: postgres:12
+        image: postgres:17
         env:
           POSTGRES_DB: project-sem-1
           POSTGRES_USER: validator
