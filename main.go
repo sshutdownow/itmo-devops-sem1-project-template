@@ -252,7 +252,7 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 		context.Background(),
 		strings.NewReader(buf.String()),
 		`BEGIN;
-			CREATE TEMPORARY TABLE _temp_prices (LIKE prices EXCLUDING CONSTRAINTS INCLUDING INDEXES) ON COMMIT DROP;
+			CREATE TEMPORARY TABLE _temp_prices ("name" varchar(255) NOT NULL, category varchar(255) NOT NULL, price numeric(8, 2) NOT NULL, create_date date NOT NULL) ON COMMIT DROP;
 			COPY _temp_prices (name,category,price,create_date) FROM STDIN WITH (FORMAT CSV, HEADER, DELIMITER ',', ON_ERROR 'ignore');
 			DELETE 
 			FROM _temp_prices
