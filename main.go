@@ -218,6 +218,7 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 	pr, pw := io.Pipe()
 
 	go func() {
+		defer pw.Close()
 		csvReader := csv.NewReader(bytes.NewReader(csvBuf))
 		csvReader.FieldsPerRecord = 0 // count num rows on 1 record(header)
 
