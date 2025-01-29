@@ -362,7 +362,7 @@ func generateRequestPGCopyTo(getRequest *url.URL) (string, bool) {
 	dateStart, dateEnd, strMin, strMax := getRequest.Query().Get("start"), getRequest.Query().Get("end"), getRequest.Query().Get("min"), getRequest.Query().Get("max")
 
 	if len(dateStart)+len(dateEnd)+len(strMin)+len(strMax) > 0 {
-		// HardLevel
+		// сложный уровнь
 		var err error
 		var priceMin, priceMax float64
 		if _, err = time.Parse("2006-01-02", dateStart); err != nil {
@@ -397,7 +397,7 @@ func checkCSVLine(line []string) error {
 		return err
 	}
 
-	if len(strings.TrimSpace(line[1])) == 0 && len(strings.TrimSpace(line[2])) == 0 {
+	if len(strings.TrimSpace(line[1])) == 0 || len(strings.TrimSpace(line[2])) == 0 {
 		return errors.New("empty line")
 	}
 	if strings.EqualFold(line[1], "null") || strings.EqualFold(line[2], "null") {
