@@ -111,13 +111,8 @@ import (
 	"fmt"
 	"io"
 	"log"
-	"math"
 	"net/http"
-	"net/url"
 	"os"
-	"strconv"
-	"strings"
-	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -205,7 +200,7 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	csvBuf, err := extract.Extract(r.Form.Get("type"), buf)
+	csvBuf, err := extract.Extract(r.Form.Get("type"), buf) // untar or unzip
 	if err != nil {
 		log.Println("extract POST file failed:", err)
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
@@ -215,77 +210,11 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 	buf.Reset()
 	total_count := mycsv.FilterCSV(csvBuf, buf)
 
-	conn, err := dbPG.Acquire(context.Background())
+	counts, err := exportCSVtoPG(buf)
 	if err != nil {
-		log.Println("Error acquiring a connection from the pool:", err)
+		log.Println("exportCSVtoPG:", err)
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return
-	}
-	defer conn.Release()
-
-	tx, err := conn.Begin(context.Background())
-	if err != nil {
-		log.Println("BEGIN failed:", err)
-		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
-		return
-	}
-	defer tx.Rollback(context.Background())
-
-	_, err = tx.Exec(context.Background(),
-		`CREATE TEMPORARY TABLE _temp_prices
-		("name" varchar(255) NOT NULL, category varchar(255) NOT NULL, price numeric(8, 2) NOT NULL, create_date date NOT NULL)
-		ON COMMIT DROP`)
-	if err != nil {
-		log.Println("CREATE TEMPORARY TABLE failed:", err)
-		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
-		return
-	}
-	// импортируем CSV-файл на сервер PostgreSQL максимально эффективным способом (COPY)
-	res, err := tx.Conn().PgConn().CopyFrom(
-		context.Background(),
-		strings.NewReader(buf.String()),
-		`COPY _temp_prices (name,category,price,create_date) FROM STDIN WITH (FORMAT CSV, HEADER, DELIMITER ',');--, ON_ERROR 'ignore')`)
-	// ON_ERROR 'ignore' поддерживается только с PG v17
-	if err != nil {
-		log.Println("CopyFrom failed:", err)
-		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
-		return
-	}
-	log.Printf("PostgreSQL imported %d rows from CSV\n", res.RowsAffected())
-
-	res, err = tx.Exec(context.Background(), `DELETE FROM _temp_prices WHERE EXISTS
-		(SELECT 1 FROM prices WHERE
-			_temp_prices.name = prices.name AND prices.category = _temp_prices.category AND prices.price = _temp_prices.price)`)
-	if err != nil {
-		log.Println("DELETE FROM _temp_prices... failed:", err)
-		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
-		return
-	}
-	log.Printf("PostgreSQL deleted %d dup rows from TEMP table\n", res.RowsAffected())
-	duplicates_count := int(res.RowsAffected())
-
-	res, err = tx.Exec(context.Background(), `INSERT INTO prices (name,category,price,create_date)
-											SELECT name,category,price,create_date FROM _temp_prices ON CONFLICT DO NOTHING`)
-	if err != nil {
-		log.Println("CopyFrom failed:", err)
-		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
-		return
-	}
-	log.Printf("PostgreSQL copied %d rows from TMP to prices\n", res.RowsAffected())
-	total_items := int(res.RowsAffected())
-
-	var total_categories, total_price int
-	if err := tx.QueryRow(context.Background(), `SELECT total_categories,total_price FROM v_total`).Scan(&total_categories, &total_price); err != nil {
-		log.Println("PG select totals failed:", err)
-		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
-		return
-	}
-
-	err = tx.Commit(context.Background())
-	if err != nil {
-		log.Println("COMMIT failed:", err)
-		//	http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
-		//	return
 	}
 
 	jsonRes, err := json.Marshal(
@@ -297,10 +226,10 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 			TotalPrice      int `json:"total_price"`
 		}{
 			total_count,
-			duplicates_count,
-			total_items,
-			total_categories,
-			total_price,
+			counts[0],
+			counts[1],
+			counts[2],
+			counts[3],
 		},
 	)
 	if err != nil {
@@ -363,7 +292,7 @@ func handleGET(w http.ResponseWriter, r *http.Request) {
 	if !isHardLevel {
 		if err := os.WriteFile(DefaultZipFileName, buff.Bytes(), 0600); err != nil {
 			log.Println("os.WriteFile failed:", err)
-			sendUncachedZipFile(w, buff) // из буфера
+			sendUncachedZipFile(w, buff) // пробуем из буфера
 			return
 		}
 		if _, err := dbPG.Exec(context.Background(), `INSERT INTO price_cachefile(is_valid,op) VALUES (true,'CACHE')`); err != nil {
@@ -385,34 +314,4 @@ func sendCachedZipFile(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/zip")
 	w.Header().Set("Content-Disposition", "attachment; filename='response.zip'")
 	http.ServeFile(w, r, DefaultZipFileName)
-}
-
-func generateRequestPGCopyTo(getRequest *url.URL) (string, bool) {
-	dateStart, dateEnd, strMin, strMax := getRequest.Query().Get("start"), getRequest.Query().Get("end"), getRequest.Query().Get("min"), getRequest.Query().Get("max")
-
-	if len(dateStart)+len(dateEnd)+len(strMin)+len(strMax) > 0 {
-		// сложный уровнь
-		var err error
-		var priceMin, priceMax float64
-		if _, err = time.Parse("2006-01-02", dateStart); err != nil {
-			dateStart = `1900-01-01`
-		}
-		if _, err = time.Parse("2006-01-02", dateEnd); err != nil {
-			dateEnd = `3000-01-01`
-		}
-		priceMin, err = strconv.ParseFloat(strMin, 64)
-		if err != nil || priceMin < 0 {
-			priceMin = 0
-		}
-		priceMax, err = strconv.ParseFloat(strMax, 64)
-		if err != nil || priceMax < 0 {
-			priceMax = math.MaxFloat64
-		}
-		return fmt.Sprintf(
-				"COPY (SELECT * FROM prices WHERE %f <= price AND price <= %f AND '%s'::date <= create_date AND create_date <= '%s'::date) TO STDOUT DELIMITER ',' CSV HEADER",
-				priceMin, priceMax, dateStart, dateEnd),
-			true
-	}
-	// простой и продвинутый
-	return `COPY prices TO STDOUT DELIMITER ',' CSV HEADER`, false
 }
