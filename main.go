@@ -117,6 +117,7 @@ import (
 	"net/url"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -230,11 +231,11 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 			log.Println("Parse CSV failed:", err)
 			continue
 		}
-
 		if err = checkCSVLine(record); err == nil {
 			csvWriter.Write(record[1:])
 		}
 	}
+	csvWriter.Flush()
 
 	conn, err := dbPG.Acquire(context.Background())
 	if err != nil {
@@ -402,7 +403,9 @@ func checkCSVLine(line []string) error {
 	if len(line[1]) == 0 && len(line[2]) == 0 {
 		return errors.New("empty line")
 	}
-
+	if strings.EqualFold(line[1], `null`) || strings.EqualFold(line[2], `null`) {
+		return errors.New("NULL line")
+	}
 	price, err := strconv.ParseFloat(line[3], 64)
 	if err != nil {
 		return err
