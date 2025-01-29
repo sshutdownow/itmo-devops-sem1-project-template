@@ -120,7 +120,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"encoding/csv"
@@ -218,7 +217,10 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 
 	csvReader := csv.NewReader(bytes.NewReader(csvBuf))
 	csvReader.FieldsPerRecord = 0 // count num rows on 1 record(header)
-	batch := &pgx.Batch{}
+
+	buf.Reset()
+	csvWriter := csv.NewWriter(buf)
+	csvWriter.Write([]string{"name", "category", "price", "create_date"})
 
 	for {
 		record, err := csvReader.Read()
@@ -231,26 +233,29 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		if err = checkCSVLine(record); err == nil { // filter CSV
-			batch.Queue(`insert into prices (name,category,price,create_date) values ($1,$2,$3,$4) on conflict do nothing returning 1`, record[1], record[2], record[3], record[4])
+			csvWriter.Write(record[1:]) // skip id
+			//			batch.Queue(`insert into prices (name,category,price,create_date) values ($1,$2,$3,$4) on conflict do nothing returning 1`, record[1], record[2], record[3], record[4])
 		}
 	}
+	csvWriter.Flush()
 
-	ctx := context.Background()
-	tx, err := dbPG.Begin(ctx)
+	conn, err := dbPG.Acquire(context.Background())
 	if err != nil {
-		panic(err)
+		log.Println("Error acquiring a connection from the pool:", err)
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		return
 	}
+	defer conn.Release()
 
-	// Send the queries to db
-	batchResults := tx.SendBatch(ctx, batch)
-
-	var qerr error
-	for qerr == nil {
-		var rows pgx.Rows
-		rows, qerr = batchResults.Query()
-		rows.Close()
+	// импортируем CSV-файл на сервер PostgreSQL максимально эффективным способом (COPY)
+	res, err := conn.Conn().PgConn().CopyFrom(context.Background(), strings.NewReader(buf.String()), `COPY prices (name,category,price,create_date) FROM STDIN WITH (FORMAT CSV, HEADER, DELIMITER ',', ON_ERROR 'ignore')`)
+	if err != nil {
+		log.Println("CopyFrom failed:", err)
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		return
 	}
-	tx.Commit(ctx)
+	log.Printf("PostgreSQL imported %d rows from CSV\n", res.RowsAffected())
+	total_items = int(res.RowsAffected())
 
 	var total_categories, total_price int
 	if err := dbPG.QueryRow(context.Background(), `SELECT total_categories,total_price FROM v_total`).Scan(&total_categories, &total_price); err != nil {
