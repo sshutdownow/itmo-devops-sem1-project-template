@@ -234,7 +234,7 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 		}
 		if err = checkCSVLine(record); err == nil { // filter CSV
 			csvWriter.Write(record[1:]) // skip id
-			//			batch.Queue(`insert into prices (name,category,price,create_date) values ($1,$2,$3,$4) on conflict do nothing returning 1`, record[1], record[2], record[3], record[4])
+			total_items++
 		}
 	}
 	csvWriter.Flush()
@@ -248,7 +248,14 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 	defer conn.Release()
 
 	// импортируем CSV-файл на сервер PostgreSQL максимально эффективным способом (COPY)
-	res, err := conn.Conn().PgConn().CopyFrom(context.Background(), strings.NewReader(buf.String()), `COPY prices (name,category,price,create_date) FROM STDIN WITH (FORMAT CSV, HEADER, DELIMITER ',', ON_ERROR 'ignore')`)
+	res, err := conn.Conn().PgConn().CopyFrom(
+		context.Background(),
+		strings.NewReader(buf.String()),
+		`BEGIN;
+			CREATE TEMPORARY TABLE _temp_prices (LIKE prices INCLUDING ALL) ON COMMIT DROP;
+			COPY prices (name,category,price,create_date) FROM STDIN WITH (FORMAT CSV, HEADER, DELIMITER ',', ON_ERROR 'ignore');
+			INSERT INTO prices (name,category,price,create_date) SELECT (name,category,price,create_date) FROM _temp_prices ON CONFLICT DO NOTHING;
+		COMMIT`)
 	if err != nil {
 		log.Println("CopyFrom failed:", err)
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
