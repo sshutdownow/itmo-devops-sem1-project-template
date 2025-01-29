@@ -232,7 +232,7 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 			log.Println("Parse CSV failed:", err)
 			continue
 		}
-		if err = checkCSVLine(record); err == nil {
+		if err = checkCSVLine(record); err != nil {
 			csvWriter.Write(record[1:])
 		}
 	}
