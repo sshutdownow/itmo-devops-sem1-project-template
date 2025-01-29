@@ -397,7 +397,7 @@ func checkCSVLine(line []string) error {
 		return err
 	}
 
-	if len(line[1]) == 0 && len(line[2]) == 0 || line[1] == " " || line[2] == " " {
+	if len(strings.TrimSpace(line[1])) == 0 && len(strings.TrimSpace(line[2])) == 0 {
 		return errors.New("empty line")
 	}
 	if strings.EqualFold(line[1], "null") || strings.EqualFold(line[2], "null") {
