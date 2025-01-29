@@ -223,6 +223,8 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 		csvReader.FieldsPerRecord = 0 // count num rows on 1 record(header)
 
 		csvWriter := csv.NewWriter(pw)
+		csvWriter.Write([]string{"name", "category", "price", "create_date"})
+
 		for { // filter CSV
 			record, err := csvReader.Read()
 			if err == io.EOF {
