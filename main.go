@@ -275,7 +275,7 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 	duplicates_count = int(res.RowsAffected())
 
 	// импортируем CSV-файл на сервер PostgreSQL максимально эффективным способом (COPY)
-	res, err := conn.Conn().PgConn().CopyFrom(
+	res, err = conn.Conn().PgConn().CopyFrom(
 		context.Background(),
 		strings.NewReader(buf.String()),
 		`COPY _temp_prices (name,category,price,create_date) FROM STDIN WITH (FORMAT CSV, HEADER, DELIMITER ',');--, ON_ERROR 'ignore')`)
