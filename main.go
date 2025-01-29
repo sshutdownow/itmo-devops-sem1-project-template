@@ -215,32 +215,27 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 
 	total_count, total_items, duplicates_count := 0, 0, 0
 
-	pr, pw := io.Pipe()
+	csvReader := csv.NewReader(bytes.NewReader(csvBuf))
+	csvReader.FieldsPerRecord = 0 // count num rows on 1 record(header)
 
-	go func() {
-		defer pw.Close()
-		csvReader := csv.NewReader(bytes.NewReader(csvBuf))
-		csvReader.FieldsPerRecord = 0 // count num rows on 1 record(header)
+	csvWriter := csv.NewWriter(buf)
+	csvWriter.Write([]string{"name", "category", "price", "create_date"})
 
-		csvWriter := csv.NewWriter(pw)
-		csvWriter.Write([]string{"name", "category", "price", "create_date"})
-
-		for { // filter CSV
-			record, err := csvReader.Read()
-			if err == io.EOF {
-				break
-			}
-			total_count++
-			if err != nil {
-				log.Println("Parse CSV failed:", err)
-				continue
-			}
-			if err = checkCSVLine(record); err == nil {
-				csvWriter.Write(record[1:])
-			}
+	for { // filter CSV
+		record, err := csvReader.Read()
+		if err == io.EOF {
+			break
 		}
-		csvWriter.Flush()
-	}()
+		total_count++
+		if err != nil {
+			log.Println("Parse CSV failed:", err)
+			continue
+		}
+		if err = checkCSVLine(record); err == nil {
+			csvWriter.Write(record[1:])
+		}
+	}
+	csvWriter.Flush()
 
 	conn, err := dbPG.Acquire(context.Background())
 	if err != nil {
@@ -251,7 +246,7 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 	defer conn.Release()
 
 	// импортируем CSV-файл на сервер PostgreSQL максимально эффективным способом (COPY)
-	res, err := conn.Conn().PgConn().CopyFrom(context.Background(), pr, `COPY prices (name,category,price,create_date) FROM STDIN WITH (FORMAT CSV, HEADER, DELIMITER ',', ON_ERROR ignore)`)
+	res, err := conn.Conn().PgConn().CopyFrom(context.Background(), strings.NewReader(buf.String()), `COPY prices (name,category,price,create_date) FROM STDIN WITH (FORMAT CSV, HEADER, DELIMITER ',', ON_ERROR ignore)`)
 	if err != nil {
 		log.Println("CopyFrom failed:", err)
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
