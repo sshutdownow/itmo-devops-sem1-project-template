@@ -78,7 +78,7 @@ func exportCSVtoPG(buf *bytes.Buffer) (counts []int, err error) {
 	log.Printf("PostgreSQL imported %d rows from CSV\n", res.RowsAffected())
 
 	res, err = tx.Exec(context.Background(), `DELETE t FROM _temp_prices t INNER JOIN prices p ON
-			p.name = t.name AND p.category = t.category AND p.price = t.price)`)
+			p.name = t.name AND p.category = t.category AND p.price = t.price`)
 	if err != nil {
 		log.Println("DELETE FROM _temp_prices... failed:", err)
 		return nil, err
