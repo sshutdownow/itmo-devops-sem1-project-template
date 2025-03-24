@@ -65,13 +65,12 @@ func main() {
 		}
 	})
 
-	if err := http.ListenAndServe(fmt.Sprintf("%s:%d", *host, *port), http.HandlerFunc(func (w http.ResponseWriter, r *http.Request){
-        log.Println("Handle remote IP:", r.RemoteAddr)
-        HTTPRouter.ServeHTTP(w,r)
-    })); err != nil {
-		log.Fatal(err)
-	}
-
+        if err := http.ListenAndServe(fmt.Sprintf("%s:%d", *host, *port), http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+                log.Println("Handle remote IP:", r.RemoteAddr)
+                HTTPRouter.ServeHTTP(w, r)
+        })); err != nil {
+                log.Fatal(err)
+        }
 }
 
 // POST /api/v0/prices
