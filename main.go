@@ -65,7 +65,10 @@ func main() {
 		}
 	})
 
-	if err := http.ListenAndServe(fmt.Sprintf("%s:%d", *host, *port), HTTPRouter); err != nil {
+	if err := http.ListenAndServe(fmt.Sprintf("%s:%d", *host, *port), http.HandlerFunc(func (w http.ResponseWriter, r *http.Request){
+        log.Println("Handle remote IP:", r.RemoteAddr)
+        HTTPRouter.ServeHTTP(w,r)
+    })); err != nil {
 		log.Fatal(err)
 	}
 
