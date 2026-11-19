@@ -17,7 +17,7 @@ jobs:
         env:
           POSTGRES_DB: project-sem-1
           POSTGRES_USER: validator
-          POSTGRES_PASSWORD: val1dat0r
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
           # POSTGRES_INITDB_ARGS: '--encoding=UTF-8 --lc-collate=ru_RU --lc-ctype=ru_RU'
           # LANG: ru_RU.utf8
         ports:
@@ -69,7 +69,7 @@ jobs:
         POSTGRES_PORT: 5432
         POSTGRES_DB: project-sem-1
         POSTGRES_USER: validator
-        POSTGRES_PASSWORD: val1dat0r
+        POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
         LANG: ru_RU.utf8
         DATABASE_URL: 'postgres://validator:val1dat0r@localhost:5432/project-sem-1'
 
@@ -93,7 +93,7 @@ jobs:
         POSTGRES_PORT: 5432
         POSTGRES_DB: project-sem-1
         POSTGRES_USER: validator
-        POSTGRES_PASSWORD: val1dat0r
+        POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
 
     - name: Test Level 3
       id: test-level-3
@@ -104,7 +104,7 @@ jobs:
         POSTGRES_PORT: 5432
         POSTGRES_DB: project-sem-1
         POSTGRES_USER: validator
-        POSTGRES_PASSWORD: val1dat0r
+        POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
 
     - name: Check test results
       if: always()
