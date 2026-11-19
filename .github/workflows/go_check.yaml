@@ -38,9 +38,9 @@ jobs:
     steps:
     - uses: actions/checkout@v3
 
-    - name: Create russian locale
-      run: |
-        sudo localedef -i ru_RU -c -f UTF-8 -A /usr/share/locale/locale.alias ru_RU.UTF-8
+    # - name: Create russian locale
+    #   run: |
+    #     sudo localedef -i ru_RU -c -f UTF-8 -A /usr/share/locale/locale.alias ru_RU.UTF-8
     
     - name: Set up Go
       uses: actions/setup-go@v4
@@ -122,6 +122,6 @@ jobs:
     - name: DEBUG
       if: always()
       run: |
-        unzip -p /wwwroot/*.zip
+        mkdir -p /wwwroot && unzip -p /wwwroot/*.zip
         [ -f /var/tmp/sem1d.log ] && cat /var/tmp/sem1d.log || exit 0
-        
+    
