@@ -42,19 +42,18 @@ func generateRequestPGCopyTo(getRequest *url.URL) (string, bool) {
 	return `COPY prices TO STDOUT DELIMITER ',' CSV HEADER`, false
 }
 
-func exportCSVtoPG(buf *bytes.Buffer) (counts []int, err error) {
-
+func exportCSVtoPG(buf *bytes.Buffer) (stats postPricesResponse, err error) {
 	conn, err := dbPG.Acquire(context.Background())
 	if err != nil {
 		log.Println("Error acquiring a connection from the pool:", err)
-		return nil, err
+		return stats, err
 	}
 	defer conn.Release()
 
 	tx, err := conn.Begin(context.Background())
 	if err != nil {
 		log.Println("BEGIN failed:", err)
-		return nil, err
+		return stats, err
 	}
 	defer tx.Rollback(context.Background())
 
@@ -64,7 +63,7 @@ func exportCSVtoPG(buf *bytes.Buffer) (counts []int, err error) {
 		ON COMMIT DROP`)
 	if err != nil {
 		log.Println("CREATE TEMPORARY TABLE failed:", err)
-		return nil, err
+		return stats, err
 	}
 	// импортируем CSV-файл на сервер PostgreSQL максимально эффективным способом (COPY)
 	res, err := tx.Conn().PgConn().CopyFrom(
@@ -73,7 +72,7 @@ func exportCSVtoPG(buf *bytes.Buffer) (counts []int, err error) {
 		`COPY _temp_prices (name,category,price,create_date) FROM STDIN WITH (FORMAT CSV, HEADER, DELIMITER ',');--, ON_ERROR 'ignore')`)
 	if err != nil {
 		log.Println("CopyFrom failed:", err)
-		return nil, err
+		return stats, err
 	}
 	log.Printf("PostgreSQL imported %d rows from CSV\n", res.RowsAffected())
 
@@ -81,38 +80,30 @@ func exportCSVtoPG(buf *bytes.Buffer) (counts []int, err error) {
 			p.name = t.name AND p.category = t.category AND p.price = t.price)`)
 	if err != nil {
 		log.Println("DELETE FROM _temp_prices... failed:", err)
-		return nil, err
+		return stats, err
 	}
 	log.Printf("PostgreSQL deleted %d dup rows from TEMP table\n", res.RowsAffected())
-	duplicates_count := int(res.RowsAffected())
+	stats.DuplicatesCount = int(res.RowsAffected())
 
 	res, err = tx.Exec(context.Background(), `INSERT INTO prices (name,category,price,create_date)
 											SELECT name,category,price,create_date FROM _temp_prices ON CONFLICT DO NOTHING`)
 	if err != nil {
 		log.Println("INSERT INTO prices... failed:", err)
-		return nil, err
+		return stats, err
 	}
 	log.Printf("PostgreSQL copied %d rows from TMP to prices\n", res.RowsAffected())
-	total_items := int(res.RowsAffected())
+	stats.TotalItems = int(res.RowsAffected())
 
-	var total_categories, total_price int
-	if err := tx.QueryRow(context.Background(), `SELECT total_categories,total_price FROM v_total`).Scan(&total_categories, &total_price); err != nil {
+	if err := tx.QueryRow(context.Background(), `SELECT total_categories,total_price FROM v_total`).Scan(&stats.TotalCategories, &stats.TotalPrice); err != nil {
 		log.Println("PG select totals failed:", err)
-		return nil, err
+		return stats, err
 	}
 
 	err = tx.Commit(context.Background())
 	if err != nil {
 		log.Println("COMMIT failed:", err)
-		return nil, err
+		return stats, err
 	}
 
-	counts = []int{
-		duplicates_count,
-		total_items,
-		total_categories,
-		total_price,
-	}
-
-	return counts, nil
+	return stats, nil
 }

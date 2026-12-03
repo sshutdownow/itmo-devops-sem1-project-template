@@ -12,7 +12,9 @@ import (
 )
 
 const (
-	DefaultZipFileName = "/wwwroot/response.zip"
+	DefaultCacheDir    = "/wwwroot"
+	DefaultZipFileName = "response*.zip"
+	maxPOSTFileSize    = (1 << 24)
 )
 
 var (

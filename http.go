@@ -9,15 +9,17 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"path/filepath"
 	"project_sem/internal/extract"
 	"project_sem/internal/mycsv"
+	"time"
 )
 
 // POST /api/v0/prices
 func handlePOST(w http.ResponseWriter, r *http.Request) {
 	log.Println("HandlePOST remote IP:", r.RemoteAddr)
 
-	if err := r.ParseMultipartForm(0); err != nil { // max file size
+	if err := r.ParseMultipartForm(maxPOSTFileSize); err != nil {
 		log.Println("Parsing Form failed:", err)
 		http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
 		return
@@ -48,7 +50,7 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 	}
 
 	buf.Reset()
-	total_count := mycsv.FilterCSV(csvBuf, buf)
+	totalCount := mycsv.FilterCSV(csvBuf, buf)
 
 	counts, err := exportCSVtoPG(buf)
 	if err != nil {
@@ -56,22 +58,9 @@ func handlePOST(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return
 	}
+	counts.TotalCount = totalCount
 
-	jsonRes, err := json.Marshal(
-		struct {
-			TotalCount      int `json:"total_count"`
-			DuplicatesCount int `json:"duplicates_count"`
-			TotalItems      int `json:"total_items"`
-			TotalCategories int `json:"total_categories"`
-			TotalPrice      int `json:"total_price"`
-		}{
-			total_count,
-			counts[0],
-			counts[1],
-			counts[2],
-			counts[3],
-		},
-	)
+	jsonRes, err := json.Marshal(counts)
 	if err != nil {
 		log.Println("json.Marshal failed:", err)
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
@@ -88,13 +77,20 @@ func handleGET(w http.ResponseWriter, r *http.Request) {
 
 	// проверяем можем ли мы использовать последний response.zip
 	strSQLCopy, isHardLevel := generateRequestPGCopyTo(r.URL)
+	var changed time.Time
 	if !isHardLevel {
 		var isValid bool
-		if err := dbPG.QueryRow(context.Background(), `SELECT is_valid FROM v_price_cachefile`).Scan(&isValid); err != nil {
+		var cacheFilename string
+		if err := dbPG.QueryRow(context.Background(),
+			`SELECT is_valid, changed, COALESCE(cache_filename, '') FROM price_cachefile`).
+			Scan(&isValid, &changed, &cacheFilename); err != nil {
 			log.Println("PG select is_valid failed:", err)
-		} else if isValid {
-			sendCachedZipFile(w, r)
-			return
+		} else if isValid && cacheFilename != "" {
+			safePath := filepath.Join(DefaultCacheDir, filepath.Base(cacheFilename))
+			if _, err := os.Stat(safePath); err == nil {
+				sendCachedZipFile(w, r, safePath)
+				return
+			}
 		}
 	}
 
@@ -130,28 +126,65 @@ func handleGET(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !isHardLevel {
-		if err := os.WriteFile(DefaultZipFileName, buff.Bytes(), 0600); err != nil {
-			log.Println("os.WriteFile failed:", err)
-			sendUncachedZipFile(w, buff) // пробуем из буфера
-			return
-		}
-		if _, err := dbPG.Exec(context.Background(), `INSERT INTO price_cachefile(is_valid,op) VALUES (true,'CACHE')`); err != nil {
-			log.Println("PG set is_valid failed:", err)
-		}
-		sendCachedZipFile(w, r)
-		return
+		saveZipCache(buff.Bytes(), changed)
 	}
 	sendUncachedZipFile(w, buff)
 }
 
-func sendUncachedZipFile(w http.ResponseWriter, buff *bytes.Buffer) {
+func sendZipHeader(w http.ResponseWriter) {
 	w.Header().Set("Content-Type", "application/zip")
-	w.Header().Set("Content-Disposition", "attachment; filename='response_hard.zip'")
+	w.Header().Set("Content-Disposition", "attachment; filename='response.zip'")
+}
+
+func sendUncachedZipFile(w http.ResponseWriter, buff *bytes.Buffer) { // из буфера
+	sendZipHeader(w)
 	w.Write(buff.Bytes())
 }
 
-func sendCachedZipFile(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/zip")
-	w.Header().Set("Content-Disposition", "attachment; filename='response.zip'")
-	http.ServeFile(w, r, DefaultZipFileName)
+func sendCachedZipFile(w http.ResponseWriter, r *http.Request, filename string) {
+	sendZipHeader(w)
+	http.ServeFile(w, r, filename)
+}
+
+func saveZipCache(data []byte, changed time.Time) {
+	if changed.IsZero() {
+		return
+	}
+
+	tmpFile, err := os.CreateTemp(DefaultCacheDir, DefaultZipFileName)
+	if err != nil {
+		log.Println("os.CreateTemp failed:", err)
+		return
+	}
+
+	fullPath := tmpFile.Name()
+	ok := false
+	defer func() {
+		if !ok {
+			_ = tmpFile.Close()
+			_ = os.Remove(fullPath)
+		}
+	}()
+
+	if _, err := tmpFile.Write(data); err != nil {
+		log.Println("Write cache file failed:", err)
+		return
+	}
+	if err := tmpFile.Close(); err != nil {
+		log.Println("Close cache file failed:", err)
+		return
+	}
+
+	res, err := dbPG.Exec(context.Background(),
+		`UPDATE price_cachefile SET cache_filename = $1, op = 'CACHE' WHERE id = 1 AND changed = $2 AND is_valid = false`,
+		filepath.Base(fullPath), changed)
+	if err != nil {
+		log.Println("PG update cache_filename failed:", err)
+		return
+	}
+	if res.RowsAffected() == 0 {
+		return // данные успели обновиться или параллельный запрос уже сохранил кэш
+	}
+
+	ok = true
 }

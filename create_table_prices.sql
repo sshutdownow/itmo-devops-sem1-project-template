@@ -9,40 +9,49 @@ CREATE TABLE IF NOT EXISTS prices (
 );
 
 CREATE OR replace VIEW  v_total as
-	SELECT count(distinct category) as total_categories, sum(price) as total_price from prices;
--- total_categories — общее количество категорий.
--- total_price — суммарная стоимость всех объектов в базе данных.
+	SELECT count(distinct category) as total_categories, -- total_categories — общее количество категорий.
+	sum(price) as total_price from prices; -- total_price — суммарная стоимость всех объектов в базе данных.
 
 CREATE TABLE IF NOT EXISTS price_cachefile (
-	id bigserial NOT NULL PRIMARY key,
-	is_valid bool NOT NULL DEFAULT false,
-	op varchar(255),
-	changed TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+	id INT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+	op varchar(12),
+	changed TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+	cache_filename varchar(255) DEFAULT NULL, -- NULL означает, что zip-файл для этого состояния не создан
+	is_valid boolean GENERATED ALWAYS AS (cache_filename IS NOT NULL) STORED
 );
 
-CREATE OR replace VIEW  v_price_cachefile as
-	select is_valid from price_cachefile order by id desc limit 1;
+-- Инициализация
+INSERT INTO prices_state (id, op)
+	VALUES (1, 'INIT') ON CONFLICT (id) DO NOTHING;
 
--- DROP FUNCTION IF exists price_reset_chachefile() CASCADE;
-CREATE OR REPLACE FUNCTION price_reset_chachefile() RETURNS TRIGGER AS $$
-  BEGIN
-	INSERT INTO price_cachefile(is_valid,op) VALUES (false,TG_OP);
-    RETURN NEW;
-  END;
+CREATE OR REPLACE VIEW v_price_cachefile AS
+	SELECT
+		is_valid,
+		cache_filename,
+		changed
+	FROM price_cachefile
+	WHERE id = 1;
+
+
+-- DROP FUNCTION IF exists reset_prices_state() CASCADE;
+CREATE OR REPLACE FUNCTION reset_prices_state()
+RETURNS TRIGGER AS $$
+BEGIN
+	UPDATE prices_state
+	SET
+		op = TG_OP,
+		changed = CURRENT_TIMESTAMP,
+		cache_filename = NULL
+	WHERE id = 1;
+	RETURN NULL;
+END;
 $$ LANGUAGE plpgsql;
 
--- DROP TRIGGER IF exists trg_price_changed on prices; 
-CREATE constraint TRIGGER trg_price_changed
-	AFTER INSERT OR UPDATE OR DELETE ON
-    prices
-    DEFERRABLE initially deferred
-    FOR EACH ROW EXECUTE PROCEDURE price_reset_chachefile();
-
--- DROP TRIGGER IF exists trg_price_truncate on prices; 
-CREATE TRIGGER trg_price_truncated
-	BEFORE TRUNCATE ON
-    prices
-    FOR each STATEMENT EXECUTE PROCEDURE price_reset_chachefile();
+DROP TRIGGER IF EXISTS trg_prices_changed ON prices;
+CREATE TRIGGER trg_prices_changed
+	AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON prices
+	FOR EACH STATEMENT
+	EXECUTE FUNCTION reset_prices_state();
 
 -- Permissions
 -- ALTER TABLE prices OWNER TO validator;
