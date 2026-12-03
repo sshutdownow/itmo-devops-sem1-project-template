@@ -36,7 +36,7 @@ jobs:
           --health-retries 7
 
     steps:
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v4
 
     # - name: Create russian locale
     #   run: |
@@ -122,6 +122,10 @@ jobs:
     - name: DEBUG
       if: always()
       run: |
-        mkdir -p /wwwroot && unzip -p /wwwroot/*.zip
+        LATEST_ZIP=$(ls -t /wwwroot/response*.zip 2>/dev/null | head -n 1)
+        if [ -n "$LATEST_ZIP" ]; then
+          echo "=== Contents of $LATEST_ZIP ==="
+          unzip -p "$LATEST_ZIP" || true
+        fi
         [ -f /var/tmp/sem1d.log ] && cat /var/tmp/sem1d.log || exit 0
     
