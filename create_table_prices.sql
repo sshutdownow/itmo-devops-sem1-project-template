@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS prices (
 	constraint c_no_duplicates UNIQUE ("name", category, price)
 );
 
-CREATE OR replace VIEW  v_total as
+CREATE OR replace VIEW v_total as
 	SELECT count(distinct category) as total_categories, -- total_categories — общее количество категорий.
 	sum(price) as total_price from prices; -- total_price — суммарная стоимость всех объектов в базе данных.
 
@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS price_cachefile (
 );
 
 -- Инициализация
-INSERT INTO prices_state (id, op)
+INSERT INTO price_cachefile (id, op)
 	VALUES (1, 'INIT') ON CONFLICT (id) DO NOTHING;
 
 CREATE OR REPLACE VIEW v_price_cachefile AS
@@ -37,7 +37,7 @@ CREATE OR REPLACE VIEW v_price_cachefile AS
 CREATE OR REPLACE FUNCTION reset_prices_state()
 RETURNS TRIGGER AS $$
 BEGIN
-	UPDATE prices_state
+	UPDATE price_cachefile
 	SET
 		op = TG_OP,
 		changed = CURRENT_TIMESTAMP,
